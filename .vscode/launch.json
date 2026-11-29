@@ -1,0 +1,34 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "type": "java",
+            "name": "Q2",
+            "request": "launch",
+            "mainClass": "Q2",
+            "projectName": ""
+        },
+        {
+            "type": "java",
+            "name": "Run current Java file",
+            "request": "launch",
+            "mainClass": "${file}",
+            "cwd": "${fileDirname}",
+            "console": "integratedTerminal"
+        },
+        {
+            "type": "java",
+            "name": "Unit 4 Lesson 6 - Q2",
+            "request": "launch",
+            "mainClass": "Q2",
+            "projectName": "ICS4U1-unit4-lesson6"
+        },
+        {
+            "type": "java",
+            "name": "Printer",
+            "request": "launch",
+            "mainClass": "Printer",
+            "projectName": "ICS4U1-unit4-lesson5"
+        }
+    ]
+}

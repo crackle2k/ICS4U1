@@ -36,7 +36,6 @@ public class Q4 extends JPanel implements ActionListener {
         y2[lineCount] = (int)(Math.random() * getHeight());
         lineCount++;
 
-        // Redraw the saved lines because super.paintComponent(g) clears the panel.
         for (int i = 0; i < lineCount; i++) {
             g.drawLine(x1[i], y1[i], x2[i], y2[i]);
         }
@@ -47,7 +46,6 @@ public class Q4 extends JPanel implements ActionListener {
         repaint();
     }
 
-    // The timer normally adds one line each second, reducing processing and console output.
     public static void main(String[] args) {
 
         JFrame window = new JFrame("Timer Screensaver");

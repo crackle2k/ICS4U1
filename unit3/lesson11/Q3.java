@@ -8,7 +8,7 @@ public class Q3 {
     public static void main(String[] args) {
         String[] vertices = {"A", "B", "C", "D", "E", "F", "G", "H"};
         int[][] adj = {
-            {1, 3}
+            {1, 3},
             {2, 5},
             {4, 6, 7},
             {5},
