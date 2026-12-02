@@ -3,10 +3,17 @@
     "configurations": [
         {
             "type": "java",
-            "name": "Q2",
+            "name": "Q3",
+            "request": "launch",
+            "mainClass": "Q3",
+            "projectName": "ICS4U1-unit4-lesson7"
+        },
+        {
+            "type": "java",
+            "name": "Unit 4 Lesson 7 - Q2",
             "request": "launch",
             "mainClass": "Q2",
-            "projectName": ""
+            "projectName": "ICS4U1-unit4-lesson7"
         },
         {
             "type": "java",
