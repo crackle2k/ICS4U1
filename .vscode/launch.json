@@ -3,6 +3,13 @@
     "configurations": [
         {
             "type": "java",
+            "name": "TicTacToeModelTest",
+            "request": "launch",
+            "mainClass": "TicTacToeModelTest",
+            "projectName": ""
+        },
+        {
+            "type": "java",
             "name": "Q3",
             "request": "launch",
             "mainClass": "Q3",
