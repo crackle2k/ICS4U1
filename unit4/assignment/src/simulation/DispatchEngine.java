@@ -2,8 +2,8 @@
 Authors: Dinesh Sinnathamby and Roy Lu
 Date: December 9th, 2026
 Description: Manages train arrivals and dispatches one train through the junction at a time. Applies
-             express and freight priorities and routes trains to the outbound track or holding
-             siding.
+express and freight priorities and routes trains to the outbound track or holding
+siding.
 */
 
 package simulation;

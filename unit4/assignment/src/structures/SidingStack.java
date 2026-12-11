@@ -2,8 +2,8 @@
 Authors: Dinesh Sinnathamby and Roy Lu
 Date: December 9th, 2026
 Description: Stores held trains in last-in, first-out order and tracks their combined length. Checks
-             both the train-unit limit and the available track length before accepting another
-             train.
+both the train-unit limit and the available track length before accepting another
+train.
 */
 
 package structures;

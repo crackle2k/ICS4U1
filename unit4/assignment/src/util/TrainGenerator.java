@@ -2,7 +2,7 @@
 Authors: Dinesh Sinnathamby and Roy Lu
 Date: December 9th, 2026
 Description: Generates and registers random trains with unused IDs, valid lengths, and arrival times
-             that preserve the order of each incoming queue.
+that preserve the order of each incoming queue.
 */
 
 package util;

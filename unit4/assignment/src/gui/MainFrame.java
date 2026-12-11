@@ -2,7 +2,7 @@
 Authors: Dinesh Sinnathamby and Roy Lu
 Date: December 9th, 2026
 Description: Assembles the simulator window and uses a Swing timer to advance the dispatch engine
-             and refresh the displays. Saves the remaining trains when the application closes.
+and refresh the displays. Saves the remaining trains when the application closes.
 */
 
 package gui;

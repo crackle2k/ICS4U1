@@ -2,7 +2,7 @@
 Authors: Dinesh Sinnathamby and Roy Lu
 Date: December 9th, 2026
 Description: Draws the incoming tracks, Switch A, the outbound mainline, and the holding siding.
-             Uses engine and carriage sprites to show moving and parked trains.
+Uses engine and carriage sprites to show moving and parked trains.
 */
 
 package gui;

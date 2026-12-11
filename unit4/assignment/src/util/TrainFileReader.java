@@ -2,7 +2,7 @@
 Authors: Dinesh Sinnathamby and Roy Lu
 Date: December 9th, 2026
 Description: Loads and saves trains in the incoming queues and holding siding. Reports invalid
-             records and recovers pending saves if a previous write was interrupted.
+records and recovers pending saves if a previous write was interrupted.
 */
 
 package util;
