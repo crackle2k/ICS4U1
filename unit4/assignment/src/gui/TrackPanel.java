@@ -1,6 +1,6 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Date: December 9th, 2026
+Last modified: December 11, 2026
 Description: Draws the incoming tracks, Switch A, the outbound mainline, and the holding siding.
 Uses engine and carriage sprites to show moving and parked trains.
 */
@@ -30,33 +30,37 @@ import simulation.SimulationConfig;
 /** Draws the junction tracks, parked trains, and the current movement. */
 public final class TrackPanel extends JPanel {
     private static final long serialVersionUID = 1L;
-    private static final int HEIGHT = 268;
-    private static final int SWITCH_X = 143;
-    private static final int SWITCH_Y = 125;
-    private static final int SIDING_X = 247;
-    private static final int SIDING_Y = 220;
-    private static final int INCOMING_X = 86;
-    private static final int TRACK_START = 16;
-    private static final int EXPRESS_Y = 78;
-    private static final int FREIGHT_Y = 172;
-    private static final double SIDING_ANGLE = Math.atan2(SIDING_Y - SWITCH_Y, SIDING_X - SWITCH_X);
-    private static final double SIDING_BEND = Math.hypot(SIDING_X - SWITCH_X, SIDING_Y - SWITCH_Y);
-    private static final double INCOMING_BEND = Math.hypot(SWITCH_X - INCOMING_X, SWITCH_Y - EXPRESS_Y);
-    private static final int OUTBOUND_END = SWITCH_X + SimulationConfig.OUTBOUND_LENGTH;
-    private static final Position SIDING_END = sidingPosition(SimulationConfig.SIDING_LENGTH);
-    private static final int WIDTH = (int) Math.ceil(Math.max(OUTBOUND_END, SIDING_END.x())) + TRACK_START;
-    private static final Color RAIL = new Color(62, 74, 83);
-    private static final Color TIES = new Color(161, 174, 181);
-    private static final Color EXPRESS_COLOR = new Color(29, 100, 146);
-    private static final Color FREIGHT_COLOR = new Color(154, 73, 33);
-    private static final int SPRITE_TOP_PADDING = 12;
+    private static final int panelHeight = 268;
+    private static final int switchX = 143;
+    private static final int switchY = 125;
+    private static final int sidingX = 247;
+    private static final int sidingY = 220;
+    private static final int incomingX = 86;
+    private static final int trackStartX = 16;
+    private static final int expressY = 78;
+    private static final int freightY = 172;
+    private static final double sidingAngle = Math.atan2(sidingY - switchY, sidingX - switchX);
+    private static final double sidingBendLength = Math.hypot(sidingX - switchX, sidingY - switchY);
+    private static final double incomingBendLength = Math.hypot(switchX - incomingX, switchY - expressY);
+    private static final int outboundEndX = switchX + SimulationConfig.outboundLength;
+    private static final Position sidingEnd = calculateSidingPosition(SimulationConfig.sidingLength);
+    private static final int panelWidth = (int) Math.ceil(Math.max(outboundEndX, sidingEnd.getScreenX())) + trackStartX;
+    private static final Color railColor = new Color(62, 74, 83);
+    private static final Color tieColor = new Color(161, 174, 181);
+    private static final Color expressColor = new Color(29, 100, 146);
+    private static final Color freightColor = new Color(154, 73, 33);
+    private static final int spriteTopPadding = 12;
 
     private final transient DispatchEngine engine;
     private final transient TrainSprites expressSprites;
     private final transient TrainSprites freightSprites;
 
-    /** Creates a drawing panel backed by the current engine state. */
     public TrackPanel(DispatchEngine engine) throws IOException {
+        /*
+         * Loads the train sprites and sets up the track display.
+         * @param engine Dispatch engine that supplies the train positions.
+         * No return value.
+         */
         this.engine = engine;
         Path directory = findSpriteDirectory();
         expressSprites = new TrainSprites(loadSprite(directory.resolve("express_engine.png")),
@@ -64,120 +68,173 @@ public final class TrackPanel extends JPanel {
         freightSprites = new TrainSprites(loadSprite(directory.resolve("freight_engine.png")),
                 loadSprite(directory.resolve("freight_carriage.png")));
         setBackground(new Color(232, 239, 242));
-        setPreferredSize(new Dimension(WIDTH, HEIGHT));
+        setPreferredSize(new Dimension(panelWidth, panelHeight));
     }
 
-    /** Paints the track layout and the visible units of each train. */
     @Override
     protected void paintComponent(Graphics graphics) {
+        /*
+         * Draws the tracks and trains at a scale that fits the panel.
+         * @param graphics Swing graphics context for this repaint.
+         * No return value.
+         */
         super.paintComponent(graphics);
         Graphics2D canvas = (Graphics2D) graphics.create();
         canvas.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-        double scale = Math.min(1, getWidth() / (double) WIDTH);
-        canvas.translate((getWidth() - WIDTH * scale) / 2, 0);
+        double scale = Math.min(1, getWidth() / (double) panelWidth);
+        canvas.translate((getWidth() - panelWidth * scale) / 2, 0);
         canvas.scale(scale, scale);
 
         drawTracks(canvas);
-        double parkedHead = SimulationConfig.SIDING_LENGTH;
+
+        double parkedHead = SimulationConfig.sidingLength;
         for (Train train : engine.getHeld()) {
             drawTrain(canvas, train, parkedHead, true);
             parkedHead -= train.getLengthPixels();
         }
+
         Train moving = engine.getMovingTrain();
         if (moving != null) {
             DispatchEngine.State state = engine.getState();
-            boolean inSiding = state == DispatchEngine.State.ENTERING_SIDING || state == DispatchEngine.State.LEAVING_SIDING;
+            boolean inSiding = state == DispatchEngine.State.ENTERING_SIDING
+                    || state == DispatchEngine.State.LEAVING_SIDING;
             drawTrain(canvas, moving, engine.getHeadPosition(), inSiding);
         }
+
         canvas.dispose();
     }
 
     private void drawTracks(Graphics2D canvas) {
-        drawRails(canvas, TRACK_START, EXPRESS_Y, INCOMING_X, EXPRESS_Y);
-        drawRails(canvas, INCOMING_X, EXPRESS_Y, SWITCH_X, SWITCH_Y);
-        drawRails(canvas, TRACK_START, FREIGHT_Y, INCOMING_X, FREIGHT_Y);
-        drawRails(canvas, INCOMING_X, FREIGHT_Y, SWITCH_X, SWITCH_Y);
-        drawRails(canvas, SWITCH_X, SWITCH_Y, OUTBOUND_END, SWITCH_Y);
-        if (SimulationConfig.SIDING_LENGTH >= SIDING_BEND) {
-            drawRails(canvas, SWITCH_X, SWITCH_Y, SIDING_X, SIDING_Y);
-            drawRails(canvas, SIDING_X, SIDING_Y, SIDING_END.x(), SIDING_END.y());
+        /*
+         * Draws the rails, siding stop, Switch A, and track labels.
+         * @param canvas Graphics context for the panel.
+         * No return value.
+         */
+        drawRails(canvas, trackStartX, expressY, incomingX, expressY);
+        drawRails(canvas, incomingX, expressY, switchX, switchY);
+        drawRails(canvas, trackStartX, freightY, incomingX, freightY);
+        drawRails(canvas, incomingX, freightY, switchX, switchY);
+        drawRails(canvas, switchX, switchY, outboundEndX, switchY);
+        if (SimulationConfig.sidingLength >= sidingBendLength) {
+            drawRails(canvas, switchX, switchY, sidingX, sidingY);
+            drawRails(canvas, sidingX, sidingY, sidingEnd.getScreenX(), sidingEnd.getScreenY());
         } else {
-            drawRails(canvas, SWITCH_X, SWITCH_Y, SIDING_END.x(), SIDING_END.y());
+            drawRails(canvas, switchX, switchY, sidingEnd.getScreenX(), sidingEnd.getScreenY());
         }
         canvas.setStroke(new BasicStroke(3));
-        canvas.setColor(RAIL);
-        double stopX = 8 * Math.sin(SIDING_END.angle());
-        double stopY = 8 * Math.cos(SIDING_END.angle());
-        canvas.draw(new Line2D.Double(SIDING_END.x() + stopX, SIDING_END.y() - stopY,
-                SIDING_END.x() - stopX, SIDING_END.y() + stopY));
-        canvas.fillOval(SWITCH_X - 5, SWITCH_Y - 5, 10, 10);
+        canvas.setColor(railColor);
+        double stopX = 8 * Math.sin(sidingEnd.getAngle());
+        double stopY = 8 * Math.cos(sidingEnd.getAngle());
+        canvas.draw(new Line2D.Double(sidingEnd.getScreenX() + stopX, sidingEnd.getScreenY() - stopY,
+                sidingEnd.getScreenX() - stopX, sidingEnd.getScreenY() + stopY));
+        canvas.fillOval(switchX - 5, switchY - 5, 10, 10);
 
         canvas.setFont(canvas.getFont().deriveFont(Font.BOLD, 12f));
-        canvas.setColor(EXPRESS_COLOR);
-        canvas.drawString("Express track", TRACK_START, 51);
-        canvas.setColor(FREIGHT_COLOR);
-        canvas.drawString("Freight track", TRACK_START, 205);
-        canvas.setColor(RAIL);
-        canvas.drawString("Switch A", SWITCH_X + 8, 104);
-        drawLabelAtEnd(canvas, "Outbound mainline · " + SimulationConfig.OUTBOUND_LENGTH + " px", OUTBOUND_END - 16, 104);
-        drawLabelAtEnd(canvas, "Holding siding · " + SimulationConfig.SIDING_LENGTH + " px", SIDING_END.x() - 16, 248);
+        canvas.setColor(expressColor);
+        canvas.drawString("Express track", trackStartX, 51);
+        canvas.setColor(freightColor);
+        canvas.drawString("Freight track", trackStartX, 205);
+        canvas.setColor(railColor);
+        canvas.drawString("Switch A", switchX + 8, 104);
+        drawLabelAtEnd(canvas, "Outbound mainline · " + SimulationConfig.outboundLength + " px", outboundEndX - 16, 104);
+        drawLabelAtEnd(canvas, "Holding siding · " + SimulationConfig.sidingLength + " px", sidingEnd.getScreenX() - 16, 248);
     }
 
-    private void drawLabelAtEnd(Graphics2D canvas, String text, double right, int y) {
-        float left = (float) Math.max(SWITCH_X + 78, right - canvas.getFontMetrics().stringWidth(text));
-        canvas.drawString(text, left, y);
+    private void drawLabelAtEnd(Graphics2D canvas, String text, double rightEdge, int baseline) {
+        /*
+         * Aligns a track label near the end of its track.
+         * @param canvas Graphics context for the panel.
+         * @param text Track label to draw.
+         * @param rightEdge Preferred right edge in pixels.
+         * @param baseline Vertical position of the text baseline in pixels.
+         * No return value.
+         */
+        float leftEdge = (float) Math.max(switchX + 78, rightEdge - canvas.getFontMetrics().stringWidth(text));
+        canvas.drawString(text, leftEdge, baseline);
     }
 
-    private void drawRails(Graphics2D canvas, double x1, double y1, double x2, double y2) {
+    private void drawRails(Graphics2D canvas, double startX, double startY, double endX, double endY) {
+        /*
+         * Draws two rails and their ties between two points.
+         * @param canvas Graphics context for the panel.
+         * @param startX Horizontal coordinate of the segment start.
+         * @param startY Vertical coordinate of the segment start.
+         * @param endX Horizontal coordinate of the segment end.
+         * @param endY Vertical coordinate of the segment end.
+         * No return value.
+         */
         AffineTransform original = canvas.getTransform();
-        canvas.translate(x1, y1);
-        canvas.rotate(Math.atan2(y2 - y1, x2 - x1));
-        double length = Math.hypot(x2 - x1, y2 - y1);
+        // Rotate the canvas so the two rails can be drawn as horizontal lines.
+        canvas.translate(startX, startY);
+        canvas.rotate(Math.atan2(endY - startY, endX - startX));
+        double length = Math.hypot(endX - startX, endY - startY);
         canvas.setStroke(new BasicStroke(2));
-        canvas.setColor(TIES);
-        for (int x = 3; x < length; x += 10) {
-            canvas.drawLine(x, -9, x, 9);
+        canvas.setColor(tieColor);
+        for (int tieOffset = 3; tieOffset < length; tieOffset += 10) {
+            canvas.drawLine(tieOffset, -9, tieOffset, 9);
         }
-        canvas.setColor(RAIL);
+        canvas.setColor(railColor);
         canvas.draw(new Line2D.Double(0, -5, length, -5));
         canvas.draw(new Line2D.Double(0, 5, length, 5));
         canvas.setTransform(original);
     }
 
-    private void drawTrain(Graphics2D canvas, Train train, double head, boolean siding) {
+    private void drawTrain(Graphics2D canvas, Train train, double headPosition, boolean useSiding) {
+        /*
+         * Draws the visible units of a train and the ID by its engine.
+         * @param canvas Graphics context for the panel.
+         * @param train Train to draw.
+         * @param headPosition Position of the train head relative to Switch A, in pixels.
+         * @param useSiding Whether the train follows the siding beyond Switch A.
+         * No return value.
+         */
         Graphics2D trainCanvas = (Graphics2D) canvas.create();
-        trainCanvas.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        int right = siding ? (int) Math.ceil(SIDING_END.x()) + SimulationConfig.TRAIN_WIDTH : OUTBOUND_END;
-        trainCanvas.clipRect(TRACK_START, 0, right - TRACK_START + 1, HEIGHT);
-        int unit = SimulationConfig.PIXELS_PER_UNIT;
-        double midpoint = unit / 2.0;
-        double minimum = TRACK_START - INCOMING_X - INCOMING_BEND - unit;
-        int maximum = siding ? SimulationConfig.SIDING_LENGTH : SimulationConfig.OUTBOUND_LENGTH;
-        int first = (int) Math.max(0, Math.ceil((head - maximum - midpoint - unit) / unit));
-        int end = (int) Math.min(train.getLength(), Math.floor((head - midpoint - minimum) / unit) + 1);
+        trainCanvas.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
+                RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
+        int rightEdge = useSiding
+                ? (int) Math.ceil(sidingEnd.getScreenX()) + SimulationConfig.trainWidth
+                : outboundEndX;
+        trainCanvas.clipRect(trackStartX, 0, rightEdge - trackStartX + 1, panelHeight);
+        int unitWidth = SimulationConfig.pixelsPerUnit;
+        double halfUnitWidth = unitWidth / 2.0;
+        double minimumDistance = trackStartX - incomingX - incomingBendLength - unitWidth;
+        int maximumDistance = useSiding ? SimulationConfig.sidingLength : SimulationConfig.outboundLength;
+        // Skip units outside the visible part of the track.
+        int firstVisibleUnit = (int) Math.max(0,
+                Math.ceil((headPosition - maximumDistance - halfUnitWidth - unitWidth) / unitWidth));
+        int pastLastVisibleUnit = (int) Math.min(train.getLength(),
+                Math.floor((headPosition - halfUnitWidth - minimumDistance) / unitWidth) + 1);
         boolean express = train.getType() == TrainType.EXPRESS;
-        Color color = express ? EXPRESS_COLOR : FREIGHT_COLOR;
+        Color color = express ? expressColor : freightColor;
         TrainSprites sprites = express ? expressSprites : freightSprites;
-        AffineTransform original = trainCanvas.getTransform();
-        for (int index = first; index < end; index++) {
-            Position position = trainPosition(train.getType(), head - midpoint - (double) index * unit, siding);
-            trainCanvas.translate(position.x(), position.y());
-            trainCanvas.rotate(position.angle());
-            BufferedImage sprite = index == 0 ? sprites.engine() : sprites.carriage();
-            int height = Math.round(unit * (float) sprite.getHeight() / sprite.getWidth());
-            trainCanvas.drawImage(sprite, -unit / 2, -height / 2, unit, height, null);
-            trainCanvas.setTransform(original);
+        AffineTransform originalTransform = trainCanvas.getTransform();
+        for (int index = firstVisibleUnit; index < pastLastVisibleUnit; index++) {
+            double unitPosition = headPosition - halfUnitWidth - (double) index * unitWidth;
+            Position position = calculateTrainPosition(train.getType(), unitPosition, useSiding);
+            trainCanvas.translate(position.getScreenX(), position.getScreenY());
+            trainCanvas.rotate(position.getAngle());
+            BufferedImage sprite = index == 0 ? sprites.getEngine() : sprites.getCarriage();
+            int height = Math.round(unitWidth * (float) sprite.getHeight() / sprite.getWidth());
+            trainCanvas.drawImage(sprite, -unitWidth / 2, -height / 2, unitWidth, height, null);
+            trainCanvas.setTransform(originalTransform);
         }
-        if (first == 0 && end > 0 && head - midpoint <= maximum) {
-            Position front = trainPosition(train.getType(), head - midpoint, siding);
+
+        if (firstVisibleUnit == 0 && pastLastVisibleUnit > 0 && headPosition - halfUnitWidth <= maximumDistance) {
+            Position front = calculateTrainPosition(train.getType(), headPosition - halfUnitWidth, useSiding);
             trainCanvas.setColor(color.darker());
             trainCanvas.setFont(trainCanvas.getFont().deriveFont(Font.BOLD, 11f));
-            trainCanvas.drawString(train.getId(), (float) front.x() - 14, (float) front.y() - 12);
+            trainCanvas.drawString(train.getId(), (float) front.getScreenX() - 14, (float) front.getScreenY() - 12);
         }
+
         trainCanvas.dispose();
     }
 
     private static Path findSpriteDirectory() throws IOException {
+        /*
+         * Looks for the train images in the working directory and its parents.
+         * No parameters.
+         * @return The path to the sprite directory.
+         */
         Path workingDirectory = Path.of("").toAbsolutePath();
         for (Path folder = workingDirectory; folder != null; folder = folder.getParent()) {
             Path directory = folder.resolve("media").resolve("train");
@@ -189,42 +246,143 @@ public final class TrackPanel extends JPanel {
     }
 
     private static BufferedImage loadSprite(Path file) throws IOException {
+        /*
+         * Reads a sprite and crops its top padding.
+         * @param file Path to the sprite image.
+         * @return The cropped sprite image.
+         */
         BufferedImage image;
         try {
             image = ImageIO.read(file.toFile());
         } catch (IOException exception) {
             throw new IOException("Could not read train sprite " + file + ".", exception);
         }
-        if (image == null || image.getHeight() <= SPRITE_TOP_PADDING) {
+        if (image == null || image.getHeight() <= spriteTopPadding) {
             throw new IOException("Invalid train sprite " + file + ".");
         }
-        return image.getSubimage(0, SPRITE_TOP_PADDING, image.getWidth(), image.getHeight() - SPRITE_TOP_PADDING);
+        return image.getSubimage(0, spriteTopPadding, image.getWidth(), image.getHeight() - spriteTopPadding);
     }
 
-    private Position trainPosition(TrainType type, double distance, boolean siding) {
-        int incomingY = type == TrainType.EXPRESS ? EXPRESS_Y : FREIGHT_Y;
-        if (distance < -INCOMING_BEND) {
-            return new Position(INCOMING_X + distance + INCOMING_BEND, incomingY, 0);
+    private Position calculateTrainPosition(TrainType type, double distance, boolean useSiding) {
+        /*
+         * Converts a distance along a train route to a drawing position.
+         * @param type Type of train, which determines the incoming track.
+         * @param distance Distance along the route relative to Switch A, in pixels.
+         * @param useSiding Whether the route follows the siding beyond Switch A.
+         * @return The screen coordinates and track angle at that distance.
+         */
+        int incomingY = type == TrainType.EXPRESS ? expressY : freightY;
+        if (distance < -incomingBendLength) {
+            return new Position(incomingX + distance + incomingBendLength, incomingY, 0);
         }
         if (distance < 0) {
-            double angle = Math.atan2(SWITCH_Y - incomingY, SWITCH_X - INCOMING_X);
-            return positionFromSwitch(distance, angle);
+            double angle = Math.atan2(switchY - incomingY, switchX - incomingX);
+            return calculatePositionFromSwitch(distance, angle);
         }
-        return siding ? sidingPosition(distance) : new Position(SWITCH_X + distance, SWITCH_Y, 0);
+        return useSiding ? calculateSidingPosition(distance) : new Position(switchX + distance, switchY, 0);
     }
 
-    private static Position sidingPosition(double distance) {
-        if (distance < SIDING_BEND) {
-            return positionFromSwitch(distance, SIDING_ANGLE);
+    private static Position calculateSidingPosition(double distance) {
+        /*
+         * Finds the drawing position on the angled or straight part of the siding.
+         * @param distance Distance along the siding from Switch A, in pixels.
+         * @return The screen coordinates and track angle at that distance.
+         */
+        if (distance < sidingBendLength) {
+            return calculatePositionFromSwitch(distance, sidingAngle);
         }
-        return new Position(SIDING_X + distance - SIDING_BEND, SIDING_Y, 0);
+        return new Position(sidingX + distance - sidingBendLength, sidingY, 0);
     }
 
-    private static Position positionFromSwitch(double distance, double angle) {
-        return new Position(SWITCH_X + distance * Math.cos(angle), SWITCH_Y + distance * Math.sin(angle), angle);
+    private static Position calculatePositionFromSwitch(double distance, double angle) {
+        /*
+         * Uses the track angle to project a distance onto the panel.
+         * @param distance Signed distance from Switch A, in pixels.
+         * @param angle Angle of the track segment, in radians.
+         * @return The screen coordinates at that distance and the track angle.
+         */
+        return new Position(switchX + distance * Math.cos(angle), switchY + distance * Math.sin(angle), angle);
     }
 
-    private record Position(double x, double y, double angle) {}
+    /** Holds the screen coordinates and track angle for a point on the track. */
+    private static final class Position {
+        private final double screenX;
+        private final double screenY;
+        private final double angle;
 
-    private record TrainSprites(BufferedImage engine, BufferedImage carriage) {}
+        private Position(double screenX, double screenY, double angle) {
+            /*
+             * Stores the values needed to place and rotate a train sprite.
+             * @param screenX Horizontal coordinate in pixels.
+             * @param screenY Vertical coordinate in pixels.
+             * @param angle Track angle in radians.
+             * No return value.
+             */
+            this.screenX = screenX;
+            this.screenY = screenY;
+            this.angle = angle;
+        }
+
+        private double getScreenX() {
+            /*
+             * Reports the horizontal drawing position.
+             * No parameters.
+             * @return The horizontal coordinate in pixels.
+             */
+            return screenX;
+        }
+
+        private double getScreenY() {
+            /*
+             * Reports the vertical drawing position.
+             * No parameters.
+             * @return The vertical coordinate in pixels.
+             */
+            return screenY;
+        }
+
+        private double getAngle() {
+            /*
+             * Reports how much to rotate a sprite at this position.
+             * No parameters.
+             * @return The track angle in radians.
+             */
+            return angle;
+        }
+    }
+
+    /** Holds the engine and carriage images for one train type. */
+    private static final class TrainSprites {
+        private final BufferedImage engine;
+        private final BufferedImage carriage;
+
+        private TrainSprites(BufferedImage engine, BufferedImage carriage) {
+            /*
+             * Stores the two images for a train type.
+             * @param engine Cropped image for the first unit.
+             * @param carriage Cropped image for the remaining units.
+             * No return value.
+             */
+            this.engine = engine;
+            this.carriage = carriage;
+        }
+
+        private BufferedImage getEngine() {
+            /*
+             * Selects the image for the first unit.
+             * No parameters.
+             * @return The engine sprite.
+             */
+            return engine;
+        }
+
+        private BufferedImage getCarriage() {
+            /*
+             * Selects the image for the units behind the engine.
+             * No parameters.
+             * @return The carriage sprite.
+             */
+            return carriage;
+        }
+    }
 }

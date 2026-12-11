@@ -1,6 +1,6 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Date: December 9th, 2026
+Last modified: December 11, 2026
 Description: Parses train IDs, lengths, and arrival durations from the registration form or saved
 files. Uses the selected train type or infers it from the ID prefix.
 */
@@ -12,28 +12,48 @@ import model.TrainType;
 
 /** Converts text fields or file values into a validated train. */
 public final class InputValidator {
-    private InputValidator() {}
+    private InputValidator() {
+        /*
+         * Prevents creation of an input validator object. Both parse methods are static.
+         * No parameters or return value.
+         */
+    }
 
-    /** Parses a train using its selected type. */
-    public static Train parse(String id, TrainType type, String length, String arrival) {
+    public static Train parseTrain(String trainId, TrainType type, String lengthText, String arrivalText) {
+        /*
+         * Converts form text to a train of the selected type.
+         * @param trainId ID entered on the form.
+         * @param type Selected train type.
+         * @param lengthText Length in train units as text.
+         * @param arrivalText Arrival time in seconds as text.
+         * @return A validated train.
+         */
         int units;
         double seconds;
         try {
-            units = Integer.parseInt(length.strip());
+            units = Integer.parseInt(lengthText.strip());
         } catch (NumberFormatException exception) {
             throw new IllegalArgumentException("Enter a whole number for the train length.");
         }
+
         try {
-            seconds = Double.parseDouble(arrival.strip());
+            seconds = Double.parseDouble(arrivalText.strip());
         } catch (NumberFormatException exception) {
             throw new IllegalArgumentException("Enter a nonnegative number for the arrival duration.");
         }
-        return new Train(id.strip(), type, units, seconds);
+
+        return new Train(trainId.strip(), type, units, seconds);
     }
 
-    /** Parses a train using the type indicated by its ID prefix. */
-    public static Train parse(String id, String length, String arrival) {
-        TrainType type = id.strip().startsWith("E") ? TrainType.EXPRESS : TrainType.FREIGHT;
-        return parse(id, type, length, arrival);
+    public static Train parseTrain(String trainId, String lengthText, String arrivalText) {
+        /*
+         * Converts saved text to a train using the ID prefix to choose the type.
+         * @param trainId ID from the saved record.
+         * @param lengthText Length in train units as text.
+         * @param arrivalText Arrival time in seconds as text.
+         * @return A validated train.
+         */
+        TrainType type = trainId.strip().startsWith("E") ? TrainType.EXPRESS : TrainType.FREIGHT;
+        return parseTrain(trainId, type, lengthText, arrivalText);
     }
 }

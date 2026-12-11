@@ -1,6 +1,6 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Date: December 9th, 2026
+Last modified: December 11, 2026
 Description: Stores trains in first-in, first-out order for the incoming tracks and outbound
 mainline.
 */
@@ -16,37 +16,65 @@ import model.Train;
 public final class TrainQueue implements Iterable<Train> {
     private final Deque<Train> trains = new ArrayDeque<>();
 
-    /** Creates an empty queue. */
-    public TrainQueue() {}
+    public TrainQueue() {
+        /*
+         * Creates an empty first-in, first-out train queue.
+         * No parameters or return value.
+         */
+    }
 
-    /** Adds a train to the back. */
     public void add(Train train) {
+        /*
+         * Adds a train to the back of the queue.
+         * @param train Train to add.
+         * No return value.
+         */
         trains.addLast(train);
     }
 
-    /** Removes and returns the front train, or null if empty. */
     public Train poll() {
+        /*
+         * Removes the train at the front of the queue.
+         * No parameters.
+         * @return The removed train, or null if the queue is empty.
+         */
         return trains.pollFirst();
     }
 
-    /** Returns the front train without removing it. */
-    public Train peek() {
+    public Train getFirstTrain() {
+        /*
+         * Reads the next train without removing it.
+         * No parameters.
+         * @return The first train, or null if the queue is empty.
+         */
         return trains.peekFirst();
     }
 
-    /** Returns the last train without removing it. */
-    public Train peekLast() {
+    public Train getLastTrain() {
+        /*
+         * Reads the most recently added train without removing it.
+         * No parameters.
+         * @return The last train, or null if the queue is empty.
+         */
         return trains.peekLast();
     }
 
-    /** Returns whether the queue is empty. */
     public boolean isEmpty() {
+        /*
+         * Checks whether any trains are queued.
+         * No parameters.
+         * @return True if the queue is empty.
+         */
         return trains.isEmpty();
     }
 
-    /** Iterates from the front of the queue to the back. */
     @Override
     public Iterator<Train> iterator() {
+        /*
+         * Provides a way to read the queue in dispatch order.
+         * No parameters.
+         * @return An iterator that starts at the front.
+         */
         return trains.iterator();
     }
 }
