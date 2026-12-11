@@ -2,6 +2,16 @@
     "version": "2.0.0",
     "tasks": [
         {
+            "label": "Build Unit 4 Train Simulator",
+            "type": "process",
+            "command": "javac",
+            "args": ["-sourcepath", "src", "-d", "bin", "src/Main.java"],
+            "options": {
+                "cwd": "${workspaceFolder}/unit4/assignment"
+            },
+            "problemMatcher": ["$javac"]
+        },
+        {
             "label": "Run Java Question",
             "type": "process",
             "command": "java",

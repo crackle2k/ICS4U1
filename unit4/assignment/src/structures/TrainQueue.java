@@ -1,3 +1,10 @@
+/*
+Authors: Dinesh Sinnathamby and Roy Lu
+Date: December 9th, 2026
+Description: Stores trains in first-in, first-out order for the incoming tracks and outbound
+             mainline.
+*/
+
 package structures;
 
 import java.util.ArrayDeque;

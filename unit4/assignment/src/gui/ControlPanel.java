@@ -1,3 +1,10 @@
+/*
+Authors: Dinesh Sinnathamby and Roy Lu
+Date: December 9th, 2026
+Description: Provides controls to register express and freight trains manually or at random, start
+             the simulation, and exit. Displays any errors from train registration.
+*/
+
 package gui;
 
 import java.awt.Color;

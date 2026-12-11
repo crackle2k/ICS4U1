@@ -1,3 +1,10 @@
+/*
+Authors: Dinesh Sinnathamby and Roy Lu
+Date: December 9th, 2026
+Description: Assembles the simulator window and uses a Swing timer to advance the dispatch engine
+             and refresh the displays. Saves the remaining trains when the application closes.
+*/
+
 package gui;
 
 import java.awt.BorderLayout;
@@ -26,7 +33,7 @@ public final class MainFrame extends JFrame {
     private long lastTick;
 
     /** Builds a window for an engine whose initial train data has already been loaded. */
-    public MainFrame(DispatchEngine engine, TrainFileReader files, String loadWarning) {
+    public MainFrame(DispatchEngine engine, TrainFileReader files, String loadWarning) throws IOException {
         super("Train Dispatch & Rail Switching Simulator");
         this.engine = engine;
         this.files = files;

@@ -1,3 +1,10 @@
+/*
+Authors: Dinesh Sinnathamby and Roy Lu
+Date: December 9th, 2026
+Description: Parses train IDs, lengths, and arrival durations from the registration form or saved
+             files. Uses the selected train type or infers it from the ID prefix.
+*/
+
 package util;
 
 import model.Train;

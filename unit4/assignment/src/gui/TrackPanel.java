@@ -1,3 +1,10 @@
+/*
+Authors: Dinesh Sinnathamby and Roy Lu
+Date: December 9th, 2026
+Description: Draws the incoming tracks, Switch A, the outbound mainline, and the holding siding.
+             Uses engine and carriage sprites to show moving and parked trains.
+*/
+
 package gui;
 
 import java.awt.BasicStroke;
@@ -9,6 +16,11 @@ import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.geom.AffineTransform;
 import java.awt.geom.Line2D;
+import java.awt.image.BufferedImage;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import javax.imageio.ImageIO;
 import javax.swing.JPanel;
 import model.Train;
 import model.TrainType;
@@ -37,13 +49,20 @@ public final class TrackPanel extends JPanel {
     private static final Color TIES = new Color(161, 174, 181);
     private static final Color EXPRESS_COLOR = new Color(29, 100, 146);
     private static final Color FREIGHT_COLOR = new Color(154, 73, 33);
-    private static final Color DETAIL = new Color(240, 246, 249);
+    private static final int SPRITE_TOP_PADDING = 12;
 
     private final transient DispatchEngine engine;
+    private final transient TrainSprites expressSprites;
+    private final transient TrainSprites freightSprites;
 
     /** Creates a drawing panel backed by the current engine state. */
-    public TrackPanel(DispatchEngine engine) {
+    public TrackPanel(DispatchEngine engine) throws IOException {
         this.engine = engine;
+        Path directory = findSpriteDirectory();
+        expressSprites = new TrainSprites(loadSprite(directory.resolve("express_engine.png")),
+                loadSprite(directory.resolve("express_carriage.png")));
+        freightSprites = new TrainSprites(loadSprite(directory.resolve("freight_engine.png")),
+                loadSprite(directory.resolve("freight_carriage.png")));
         setBackground(new Color(232, 239, 242));
         setPreferredSize(new Dimension(WIDTH, HEIGHT));
     }
@@ -127,6 +146,7 @@ public final class TrackPanel extends JPanel {
 
     private void drawTrain(Graphics2D canvas, Train train, double head, boolean siding) {
         Graphics2D trainCanvas = (Graphics2D) canvas.create();
+        trainCanvas.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         int right = siding ? (int) Math.ceil(SIDING_END.x()) + SimulationConfig.TRAIN_WIDTH : OUTBOUND_END;
         trainCanvas.clipRect(TRACK_START, 0, right - TRACK_START + 1, HEIGHT);
         int unit = SimulationConfig.PIXELS_PER_UNIT;
@@ -137,12 +157,15 @@ public final class TrackPanel extends JPanel {
         int end = (int) Math.min(train.getLength(), Math.floor((head - midpoint - minimum) / unit) + 1);
         boolean express = train.getType() == TrainType.EXPRESS;
         Color color = express ? EXPRESS_COLOR : FREIGHT_COLOR;
+        TrainSprites sprites = express ? expressSprites : freightSprites;
         AffineTransform original = trainCanvas.getTransform();
         for (int index = first; index < end; index++) {
             Position position = trainPosition(train.getType(), head - midpoint - (double) index * unit, siding);
             trainCanvas.translate(position.x(), position.y());
             trainCanvas.rotate(position.angle());
-            drawCar(trainCanvas, unit, express, color);
+            BufferedImage sprite = index == 0 ? sprites.engine() : sprites.carriage();
+            int height = Math.round(unit * (float) sprite.getHeight() / sprite.getWidth());
+            trainCanvas.drawImage(sprite, -unit / 2, -height / 2, unit, height, null);
             trainCanvas.setTransform(original);
         }
         if (first == 0 && end > 0 && head - midpoint <= maximum) {
@@ -154,20 +177,28 @@ public final class TrackPanel extends JPanel {
         trainCanvas.dispose();
     }
 
-    private void drawCar(Graphics2D canvas, int unit, boolean express, Color color) {
-        canvas.setColor(color);
-        int bodyLength = unit - Math.max(1, unit / 3);
-        canvas.fillRoundRect(-bodyLength / 2, -SimulationConfig.TRAIN_WIDTH / 2,
-                bodyLength, SimulationConfig.TRAIN_WIDTH, 5, 5);
-        canvas.setColor(DETAIL);
-        int window = Math.max(1, unit / 5);
-        if (express) {
-            canvas.fillRoundRect(-window - 1, -3, window, 6, 2, 2);
-            canvas.fillRoundRect(1, -3, window, 6, 2, 2);
-        } else {
-            canvas.drawLine(-window, -3, window, -3);
-            canvas.drawLine(-window, 2, window, 2);
+    private static Path findSpriteDirectory() throws IOException {
+        Path workingDirectory = Path.of("").toAbsolutePath();
+        for (Path folder = workingDirectory; folder != null; folder = folder.getParent()) {
+            Path directory = folder.resolve("media").resolve("train");
+            if (Files.isDirectory(directory)) {
+                return directory;
+            }
         }
+        throw new IOException("Could not find media/train from " + workingDirectory + ".");
+    }
+
+    private static BufferedImage loadSprite(Path file) throws IOException {
+        BufferedImage image;
+        try {
+            image = ImageIO.read(file.toFile());
+        } catch (IOException exception) {
+            throw new IOException("Could not read train sprite " + file + ".", exception);
+        }
+        if (image == null || image.getHeight() <= SPRITE_TOP_PADDING) {
+            throw new IOException("Invalid train sprite " + file + ".");
+        }
+        return image.getSubimage(0, SPRITE_TOP_PADDING, image.getWidth(), image.getHeight() - SPRITE_TOP_PADDING);
     }
 
     private Position trainPosition(TrainType type, double distance, boolean siding) {
@@ -194,4 +225,6 @@ public final class TrackPanel extends JPanel {
     }
 
     private record Position(double x, double y, double angle) {}
+
+    private record TrainSprites(BufferedImage engine, BufferedImage carriage) {}
 }

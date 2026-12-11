@@ -1,3 +1,10 @@
+/*
+Authors: Dinesh Sinnathamby and Roy Lu
+Date: December 9th, 2026
+Description: Represents a train with an ID, type, length, speed, and arrival countdown. Validates
+             the train's details and converts its length from units to track pixels.
+*/
+
 package model;
 
 import simulation.SimulationConfig;

@@ -1,3 +1,11 @@
+/*
+Authors: Dinesh Sinnathamby and Roy Lu
+Date: December 9th, 2026
+Description: Displays the express and freight queues, the holding siding and its capacity, and the
+             active train's movement and estimated time to completion. Shows dispatch and file
+             warnings.
+*/
+
 package gui;
 
 import java.awt.BorderLayout;

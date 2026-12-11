@@ -3,6 +3,15 @@
     "configurations": [
         {
             "type": "java",
+            "name": "Unit 4 Train Simulator",
+            "request": "launch",
+            "mainClass": "Main",
+            "cwd": "${workspaceFolder}/unit4/assignment",
+            "classPaths": ["${workspaceFolder}/unit4/assignment/bin"],
+            "preLaunchTask": "Build Unit 4 Train Simulator"
+        },
+        {
+            "type": "java",
             "name": "TicTacToeGame",
             "request": "launch",
             "mainClass": "TicTacToeGame",

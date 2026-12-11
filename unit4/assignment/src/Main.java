@@ -1,3 +1,11 @@
+/*
+Authors: Dinesh Sinnathamby and Roy Lu
+Date: December 9th, 2026
+Description: Starts the Train Dispatch & Rail Switching Simulator. Loads saved incoming and held
+             trains, then opens the Swing window where users can register trains and watch them move
+             through the junction.
+*/
+
 import gui.MainFrame;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -19,7 +27,7 @@ public final class Main {
                 String warning = files.load(engine);
                 new MainFrame(engine, files, warning).setVisible(true);
             } catch (IOException exception) {
-                JOptionPane.showMessageDialog(null, "Could not recover the previous train save. " + exception.getMessage(),
+                JOptionPane.showMessageDialog(null, "Could not start the train simulator. " + exception.getMessage(),
                         "Train Dispatch", JOptionPane.ERROR_MESSAGE);
             }
         });

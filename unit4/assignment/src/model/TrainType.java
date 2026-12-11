@@ -1,3 +1,10 @@
+/*
+Authors: Dinesh Sinnathamby and Roy Lu
+Date: December 9th, 2026
+Description: Defines the express and freight train types and supplies the ID prefix and speed for
+             each type.
+*/
+
 package model;
 
 import simulation.SimulationConfig;
