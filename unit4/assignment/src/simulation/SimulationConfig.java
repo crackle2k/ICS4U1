@@ -1,8 +1,7 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
 Date: December 11th, 2026
-Description: Stores the simulator's shared settings, including track dimensions, siding capacity,
-train speeds, dispatch priorities, and the timer interval.
+Description: Holds settings for tracks, speeds, and timing.
 */
 
 package simulation;

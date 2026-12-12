@@ -1,9 +1,7 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
 Date: December 11th, 2026
-Description: Starts the Train Dispatch & Rail Switching Simulator. Loads saved incoming and held
-trains, then opens the Swing window where users can register trains and watch them move
-through the junction.
+Description: Loads saved trains and starts the simulator.
 */
 
 /* Note: All train assets were drawn by us */

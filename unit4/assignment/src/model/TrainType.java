@@ -1,8 +1,7 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
 Date: December 11th, 2026
-Description: Defines the express and freight train types and supplies the ID prefix and speed for
-each type.
+Description: Defines express and freight trains, including their prefixes and speeds.
 */
 
 package model;

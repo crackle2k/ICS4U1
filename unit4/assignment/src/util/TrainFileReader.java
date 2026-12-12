@@ -1,8 +1,7 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
 Date: December 11th, 2026
-Description: Loads and saves trains in the incoming queues and holding siding. Reports invalid
-records and saves remaining trains on exit.
+Description: Loads and saves train data.
 */
 
 package util;

@@ -1,7 +1,7 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
 Date: December 11th, 2026
-Description: Lets users register trains, start the simulation, and exit. Shows registration errors.
+Description: Provides controls to register trains, start, and exit.
 */
 
 package gui;

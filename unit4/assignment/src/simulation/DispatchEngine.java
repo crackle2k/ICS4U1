@@ -1,9 +1,7 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
 Date: December 11th, 2026
-Description: Manages train arrivals and dispatches one train through the junction at a time. Applies
-express and freight priorities and routes trains to the outbound track or holding
-siding.
+Description: Schedules trains and moves them through the junction.
 */
 
 package simulation;

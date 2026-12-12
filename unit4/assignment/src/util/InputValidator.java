@@ -1,8 +1,7 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
 Date: December 11th, 2026
-Description: Parses train IDs, lengths, and arrival durations from the registration form or saved
-files. Uses the selected train type or infers it from the ID prefix.
+Description: Checks train details entered by users or read from files.
 */
 
 package util;

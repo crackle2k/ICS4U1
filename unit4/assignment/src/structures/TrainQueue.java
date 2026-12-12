@@ -1,8 +1,7 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
 Date: December 11th, 2026
-Description: Stores trains in first-in, first-out order for the incoming tracks and outbound
-mainline.
+Description: Stores trains in first-in, first-out order.
 */
 
 package structures;

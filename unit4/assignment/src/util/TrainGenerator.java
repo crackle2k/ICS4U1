@@ -1,8 +1,7 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
 Date: December 11th, 2026
-Description: Generates and registers random trains with unused IDs, valid lengths, and arrival times
-that preserve the order of each incoming queue.
+Description: Creates and registers random trains.
 */
 
 package util;
