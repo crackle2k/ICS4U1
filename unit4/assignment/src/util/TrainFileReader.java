@@ -23,19 +23,32 @@ public final class TrainFileReader {
     private String incomingDelimiter = ",";
     private String sidingDelimiter = ",";
 
+    /**
+     * Locates the two train files.
+     * @param directory Train data folder.
+     */
     public TrainFileReader(File directory) {
         this.directory = directory;
         incoming = new File(directory, "incoming.txt");
         siding = new File(directory, "siding.txt");
     }
 
-    /** Loads the two train files and returns any warnings. */
+    /**
+     * Loads incoming and held trains.
+     * @param engine Engine to load.
+     * @return Load warnings, or an empty string.
+     */
     public String load(DispatchEngine engine) {
         return (readFile(incoming, false, engine) + readFile(siding, true, engine)).trim();
     }
 
-    /** Saves the remaining trains when the window closes. */
+    /**
+     * Saves the remaining trains.
+     * @param engine Engine to save.
+     * @throws IOException if the files cannot be written
+     */
     public void save(DispatchEngine engine) throws IOException {
+        // Create the data folder if it is missing.
         if (!directory.isDirectory() && !directory.mkdirs()) {
             throw new IOException("Could not create " + directory.getPath() + ".");
         }
@@ -44,57 +57,72 @@ public final class TrainFileReader {
     }
 
     private String readFile(File file, boolean held, DispatchEngine engine) {
+        // Open one train file and close it when finished.
         try (BufferedReader reader = new BufferedReader(new FileReader(file))) {
             return readTrains(reader, file, held, engine);
         } catch (IOException exception) {
+            // Report an unreadable file so the other file can still load.
             return "Could not read " + file.getName() + ". ";
         }
     }
 
+    /**
+     * Loads valid records and remembers their separator.
+     * @param reader Reader for the saved records.
+     * @param file Path used to identify the records in warnings.
+     * @param held Whether the records contain held trains.
+     * @param engine Dispatch engine that receives the loaded trains.
+     * @return A count of skipped records and the first problem, or an empty string.
+     * @throws IOException if the records cannot be read
+     */
     private String readTrains(BufferedReader reader, File file, boolean held, DispatchEngine engine) throws IOException {
-        /*
-         * Registers valid records and remembers the separator used by the first valid row.
-         * @param reader Reader for the saved records.
-         * @param file Path used to identify the records in warnings.
-         * @param held Whether the records contain held trains.
-         * @param engine Dispatch engine that receives the loaded trains.
-         * @return A count of skipped records and the first problem, or an empty string.
-         */
         int lineNumber = 0;
         int skippedRows = 0;
         int firstProblemLine = 0;
         String firstProblem = "";
         boolean foundFormat = false;
         String line;
+        // Read one train record at a time.
         while ((line = reader.readLine()) != null) {
             lineNumber++;
             line = line.trim();
+            // Skip blank lines between records.
             if (line.isEmpty()) {
                 continue;
             }
             boolean usesCommas = line.contains(",");
+            // Check each record so a bad row does not stop the load.
             try {
+                // Accept comma-separated and older space-separated records.
                 String[] fields = usesCommas ? line.split(",", -1) : line.split("\\s+");
+                // Reject rows with the wrong number of fields.
                 if (fields.length != 3 && (usesCommas || fields.length != 2)) {
                     throw new IllegalArgumentException("Expected ID, length, and arrival time.");
                 }
                 // Older space-separated rows can omit the arrival time.
-                Train train = InputValidator.parseTrain(fields[0], fields[1], fields.length == 3 ? fields[2] : "0");
+                Train train = Train.parseTrain(fields[0], fields[1], fields.length == 3 ? fields[2] : "0");
+                // Load siding records as parked trains.
                 if (held) {
                     engine.loadHeldTrain(train);
                 } else {
+                    // Register incoming records in their train queues.
                     engine.register(train);
                 }
 
+                // Remember the format of the first valid row for saving later.
                 if (!foundFormat) {
+                    // Update the separator for the siding file.
                     if (held) {
+                        // Keep commas or spaces to match the source file.
                         sidingDelimiter = usesCommas ? "," : " ";
                     } else {
+                        // Update the separator for the incoming file.
                         incomingDelimiter = usesCommas ? "," : " ";
                     }
                     foundFormat = true;
                 }
             } catch (IllegalArgumentException exception) {
+                // Report the first bad row and count the rest.
                 if (skippedRows == 0) {
                     firstProblem = exception.getMessage();
                     firstProblemLine = lineNumber;
@@ -103,6 +131,7 @@ public final class TrainFileReader {
             }
         }
 
+        // Leave the warning blank if every row loaded.
         if (skippedRows == 0) {
             return "";
         }
@@ -111,7 +140,9 @@ public final class TrainFileReader {
     }
 
     private void writeFile(File file, Iterable<Train> trains, String delimiter) throws IOException {
+        // Open the output file and close it after saving.
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(file))) {
+            // Write one train record per line in save order.
             for (Train train : trains) {
                 writer.write(train.getId() + delimiter + train.getLength() + delimiter + train.getRemainingArrivalTime());
                 writer.newLine();

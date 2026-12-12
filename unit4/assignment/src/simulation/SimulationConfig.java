@@ -21,10 +21,7 @@ public final class SimulationConfig {
     public static final int expressSpeed = 3;
     public static final int freightSpeed = 2;
 
+    /** Prevents creation of a settings object. */
     private SimulationConfig() {
-        /*
-         * Prevents callers from creating a configuration object. The settings are shared.
-         * No parameters or return value.
-         */
     }
 }

@@ -16,27 +16,30 @@ import util.TrainFileReader;
 
 /** Launches the train dispatch simulator. */
 public final class Main {
+    /**
+     * Schedules startup on the Swing event thread.
+     * @param arguments Command-line arguments. The simulator uses none.
+     */
     public static void main(String[] arguments) {
-        /*
-         * Schedules startup on the Swing event thread.
-         * @param arguments Command-line arguments. The simulator uses none.
-         * No return value.
-         */
-        SwingUtilities.invokeLater(Main::launchSimulator);
+        SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                launchSimulator();
+            }
+        });
     }
 
+    /** Loads the saved trains and opens the window. */
     private static void launchSimulator() {
-        /*
-         * Loads the saved trains and opens the simulator window.
-         * No parameters or return value.
-         */
         DispatchEngine engine = new DispatchEngine();
         TrainFileReader files = new TrainFileReader(new File("data"));
         MainFrame window;
+        // Load the saved trains before opening the window.
         try {
             String loadWarning = files.load(engine);
             window = new MainFrame(engine, files, loadWarning);
         } catch (IOException exception) {
+            // Show why startup failed and leave the window closed.
             JOptionPane.showMessageDialog(null, "Startup failed. " + exception.getMessage(),
                     "Train Dispatch", JOptionPane.ERROR_MESSAGE);
             return;

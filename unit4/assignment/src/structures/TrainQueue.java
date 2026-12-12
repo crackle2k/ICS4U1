@@ -15,65 +15,41 @@ import model.Train;
 public final class TrainQueue implements Iterable<Train> {
     private final Deque<Train> trains = new ArrayDeque<>();
 
+    /** Creates an empty first-in, first-out train queue. */
     public TrainQueue() {
-        /*
-         * Creates an empty first-in, first-out train queue.
-         * No parameters or return value.
-         */
     }
 
+    /**
+     * Adds a train to the back of the queue.
+     * @param train Train to add.
+     */
     public void add(Train train) {
-        /*
-         * Adds a train to the back of the queue.
-         * @param train Train to add.
-         * No return value.
-         */
         trains.addLast(train);
     }
 
+    /** {@return the removed train, or null if the queue is empty} */
     public Train poll() {
-        /*
-         * Removes the train at the front of the queue.
-         * No parameters.
-         * @return The removed train, or null if the queue is empty.
-         */
         return trains.pollFirst();
     }
 
+    /** {@return the first train, or null if the queue is empty} */
     public Train getFirstTrain() {
-        /*
-         * Reads the next train without removing it.
-         * No parameters.
-         * @return The first train, or null if the queue is empty.
-         */
         return trains.peekFirst();
     }
 
+    /** {@return the last train, or null if the queue is empty} */
     public Train getLastTrain() {
-        /*
-         * Reads the most recently added train without removing it.
-         * No parameters.
-         * @return The last train, or null if the queue is empty.
-         */
         return trains.peekLast();
     }
 
+    /** {@return true if the queue is empty} */
     public boolean isEmpty() {
-        /*
-         * Checks whether any trains are queued.
-         * No parameters.
-         * @return True if the queue is empty.
-         */
         return trains.isEmpty();
     }
 
+    /** {@return an iterator that starts at the front} */
     @Override
     public Iterator<Train> iterator() {
-        /*
-         * Provides a way to read the queue in dispatch order.
-         * No parameters.
-         * @return An iterator that starts at the front.
-         */
         return trains.iterator();
     }
 }

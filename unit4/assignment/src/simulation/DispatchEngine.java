@@ -9,12 +9,17 @@ package simulation;
 import java.util.HashSet;
 import java.util.Set;
 import model.Train;
-import model.TrainType;
 import structures.SidingStack;
 import structures.TrainQueue;
 
 /** Schedules trains and advances one movement through the junction at a time. */
 public final class DispatchEngine {
+    public static final int IDLE = 0;
+    public static final int APPROACHING_SWITCH = 1;
+    public static final int ENTERING_SIDING = 2;
+    public static final int LEAVING_SIDING = 3;
+    public static final int OUTBOUND = 4;
+
     private static final int approachDistance = 130;
     private final TrainQueue express = new TrainQueue();
     private final TrainQueue freight = new TrainQueue();
@@ -22,7 +27,7 @@ public final class DispatchEngine {
     private final SidingStack siding = new SidingStack();
     private final Set<String> activeIds = new HashSet<>();
 
-    private State state = State.IDLE;
+    private int state = IDLE;
     private Train movingTrain;
     private double headPosition;
     private double destination;
@@ -30,25 +35,17 @@ public final class DispatchEngine {
     private int freightTurn;
     private String warning = "";
 
+    /** Creates an idle engine with empty queues and siding. */
     public DispatchEngine() {
-        /*
-         * Creates an idle engine with empty queues and siding.
-         * No parameters or return value.
-         */
     }
 
-    /** Identifies the current part of a train's movement. */
-    public enum State {
-        IDLE, APPROACHING_SWITCH, ENTERING_SIDING, LEAVING_SIDING, OUTBOUND
-    }
-
+    /**
+     * Validates and queues a train.
+     * @param train Train to register.
+     */
     public void register(Train train) {
-        /*
-         * Checks the ID and arrival order before adding the train to its incoming queue.
-         * @param train Train to register.
-         * No return value.
-         */
         checkUniqueId(train);
+        // Keep arrivals in order within each incoming queue.
         if (train.getRemainingArrivalTime() < getLastArrivalTime(train.getType())) {
             throw new IllegalArgumentException("Arrival is earlier than the last train in this queue.");
         }
@@ -56,13 +53,14 @@ public final class DispatchEngine {
         activeIds.add(train.getId());
     }
 
+    /**
+     * Restores a train to the siding or its incoming queue.
+     * @param train Train to restore.
+     * @return True if the train was added to the siding.
+     */
     public boolean loadHeldTrain(Train train) {
-        /*
-         * Restores a held train. Sends it to the incoming queue if the siding is full.
-         * @param train Train to restore.
-         * @return True if the train was added to the siding.
-         */
         checkUniqueId(train);
+        // Park the train if it fits in the siding.
         if (siding.push(train)) {
             activeIds.add(train.getId());
             return true;
@@ -73,348 +71,313 @@ public final class DispatchEngine {
         return false;
     }
 
+    /**
+     * Rejects a train if its ID is already active.
+     * @param train Train whose ID to check.
+     */
     private void checkUniqueId(Train train) {
-        /*
-         * Rejects a train if its ID is already active.
-         * @param train Train whose ID to check.
-         * No return value.
-         */
+        // Reserve each ID for one active train at a time.
         if (hasActiveId(train.getId())) {
             throw new IllegalArgumentException(train.getId() + " is already in use.");
         }
     }
 
+    /**
+     * Checks the IDs of queued, held, and moving trains.
+     * @param id Train ID to look up.
+     * @return True if that ID is active.
+     */
     public boolean hasActiveId(String id) {
-        /*
-         * Checks the IDs of queued, held, and moving trains.
-         * @param id Train ID to look up.
-         * @return True if that ID is active.
-         */
         return activeIds.contains(id);
     }
 
-    public double getLastArrivalTime(TrainType type) {
-        /*
-         * Finds the earliest safe arrival time for another train of this type.
-         * @param type Type of incoming train.
-         * @return The last queued countdown in seconds, or zero if the queue is empty.
-         */
+    /**
+     * Finds the earliest safe arrival time for another train of this type.
+     * @param type Type of incoming train.
+     * @return The last queued countdown in seconds, or zero if the queue is empty.
+     */
+    public double getLastArrivalTime(char type) {
         Train lastTrain = getIncomingQueue(type).getLastTrain();
+        // An empty queue has no minimum arrival time.
         return lastTrain == null ? 0 : lastTrain.getRemainingArrivalTime();
     }
 
-    public Iterable<Train> getIncoming(TrainType type) {
-        /*
-         * Provides the incoming trains in queue order.
-         * @param type The incoming track to read.
-         * @return The trains on that track, front first.
-         */
+    /**
+     * Provides the incoming trains in queue order.
+     * @param type The incoming track to read.
+     * @return The trains on that track, front first.
+     */
+    public Iterable<Train> getIncoming(char type) {
         return getIncomingQueue(type);
     }
 
+    /** {@return the held trains, bottom of the stack first} */
     public Iterable<Train> getHeld() {
-        /*
-         * Provides the trains parked in the siding.
-         * No parameters.
-         * @return The held trains, bottom of the stack first.
-         */
         return siding;
     }
 
+    /** {@return the occupied length in train units} */
     public int getSidingUnits() {
-        /*
-         * Reports how much siding space the parked trains use.
-         * No parameters.
-         * @return The occupied length in train units.
-         */
         return siding.getOccupiedUnits();
     }
 
+    /** {@return true if a train is queued, held, or moving} */
     public boolean hasTrains() {
-        /*
-         * Checks if there is any work left for the dispatcher.
-         * No parameters.
-         * @return True if a train is queued, held, or moving.
-         */
         return movingTrain != null || !express.isEmpty() || !freight.isEmpty() || !siding.isEmpty();
     }
 
-    public State getState() {
-        /*
-         * Identifies the current stage of dispatch.
-         * No parameters.
-         * @return The current movement state, or IDLE if no train is moving.
-         */
+    /** {@return the current movement state, or IDLE if no train is moving} */
+    public int getState() {
         return state;
     }
 
+    /** {@return the moving train, or null when idle} */
     public Train getMovingTrain() {
-        /*
-         * Identifies the train currently in motion.
-         * No parameters.
-         * @return The moving train, or null when idle.
-         */
         return movingTrain;
     }
 
+    /** {@return the distance in pixels relative to Switch A} */
     public double getHeadPosition() {
-        /*
-         * Reports the position used to draw the front of the moving train.
-         * No parameters.
-         * @return The distance in pixels relative to Switch A.
-         */
         return headPosition;
     }
 
+    /** {@return the seconds remaining, or zero when idle} */
     public double getEtaSeconds() {
-        /*
-         * Estimates how soon the current movement will reach its destination.
-         * No parameters.
-         * @return The seconds remaining, or zero when idle.
-         */
+        // There is no ETA when the junction is idle.
         return movingTrain == null ? 0 : Math.abs(destination - headPosition) / calculatePixelsPerSecond();
     }
 
+    /** {@return the warning text, or an empty string if there is no warning} */
     public String getWarning() {
-        /*
-         * Reports the latest siding warning for the status panel.
-         * No parameters.
-         * @return The warning text, or an empty string if there is no warning.
-         */
         return warning;
     }
 
+    /**
+     * Updates countdowns and advances dispatch.
+     * @param elapsedSeconds Seconds since the previous simulation update.
+     */
     public void advance(double elapsedSeconds) {
-        /*
-         * Updates arrival countdowns and train movement, then picks a train if the junction is clear.
-         * @param elapsedSeconds Seconds since the previous simulation update.
-         * No return value.
-         */
+        // Count down the express arrivals.
         for (Train train : express) {
             train.advanceArrivalCountdown(elapsedSeconds);
         }
+        // Count down the freight arrivals.
         for (Train train : freight) {
             train.advanceArrivalCountdown(elapsedSeconds);
         }
+        // Keep arrival timers running for parked trains too.
         for (Train train : siding) {
             train.advanceArrivalCountdown(elapsedSeconds);
         }
 
+        // Advance the train using the elapsed time.
         if (movingTrain != null) {
             double remaining = Math.abs(destination - headPosition);
             double distance = elapsedSeconds * calculatePixelsPerSecond();
+            // Stop at the destination before changing movement states.
             if (distance >= remaining) {
                 headPosition = destination;
                 finishMovement();
             } else {
+                // Move toward the destination, including when reversing.
                 headPosition += Math.copySign(distance, destination - headPosition);
             }
         }
 
-        if (state == State.IDLE) {
+        // Choose the next train once the junction is free.
+        if (state == IDLE) {
             chooseTrain();
         }
     }
 
+    /** {@return the waiting trains, with any interrupted dispatch first} */
     public TrainQueue getIncomingForSave() {
-        /*
-         * Collects the incoming trains and puts an interrupted approach or outbound movement first.
-         * No parameters.
-         * @return The trains to save in the incoming file.
-         */
         TrainQueue remaining = new TrainQueue();
-        if (state == State.APPROACHING_SWITCH || state == State.OUTBOUND) {
+        // Put an interrupted dispatch ahead of the waiting trains.
+        if (state == APPROACHING_SWITCH || state == OUTBOUND) {
             remaining.add(movingTrain);
         }
+        // Save express trains in queue order.
         for (Train train : express) {
             remaining.add(train);
         }
+        // Save freight trains in queue order.
         for (Train train : freight) {
             remaining.add(train);
         }
         return remaining;
     }
 
+    /** {@return held trains in stack order, including any interrupted siding movement} */
     public TrainQueue getSidingForSave() {
-        /*
-         * Collects the held trains bottom first and puts any interrupted siding movement on top.
-         * No parameters.
-         * @return The trains to save in the siding file.
-         */
         TrainQueue remaining = new TrainQueue();
+        // Save the siding from bottom to top so it reloads in order.
         for (Train train : siding) {
             remaining.add(train);
         }
-        if (state == State.ENTERING_SIDING || state == State.LEAVING_SIDING) {
+        // Restore a train interrupted on the siding at the top of the stack.
+        if (state == ENTERING_SIDING || state == LEAVING_SIDING) {
             remaining.add(movingTrain);
         }
         return remaining;
     }
 
-    private TrainQueue getIncomingQueue(TrainType type) {
-        /*
-         * Selects the queue for the requested incoming track.
-         * @param type Express or freight.
-         * @return The matching incoming queue.
-         */
-        return type == TrainType.EXPRESS ? express : freight;
+    /**
+     * Selects the queue for the requested incoming track.
+     * @param type Express or freight.
+     * @return The matching incoming queue.
+     */
+    private TrainQueue getIncomingQueue(char type) {
+        // Select the incoming line for this train type.
+        return type == Train.EXPRESS ? express : freight;
     }
 
+    /**
+     * Checks whether a train exists and its arrival countdown has reached zero.
+     * @param train Candidate train, which can be null.
+     * @return True if the candidate can move now.
+     */
     private boolean isReady(Train train) {
-        /*
-         * Checks whether a train exists and its arrival countdown has reached zero.
-         * @param train Candidate train, which can be null.
-         * @return True if the candidate can move now.
-         */
         return train != null && train.getRemainingArrivalTime() == 0;
     }
 
-    private Train findReadyTrain(TrainType type) {
-        /*
-         * Looks at the top of the siding first, then at the front of the incoming queue.
-         * @param type Type of train to find.
-         * @return A ready train of the requested type, or null if none is ready.
-         */
+    /**
+     * Looks at the top of the siding first, then at the front of the incoming queue.
+     * @param type Type of train to find.
+     * @return A ready train of the requested type, or null if none is ready.
+     */
+    private Train findReadyTrain(char type) {
         Train held = siding.getTopTrain();
+        // A ready train at the top of the siding can leave first.
         if (isReady(held) && held.getType() == type) {
             return held;
         }
         Train queued = getIncomingQueue(type).getFirstTrain();
+        // Only the front train can move out of the incoming queue.
         return isReady(queued) ? queued : null;
     }
 
+    /** {@return true if express has turns left this round} */
     private boolean hasExpressPriority() {
-        /*
-         * Checks whether express trains have turns left in the current dispatch round.
-         * No parameters.
-         * @return True if the express turn count is below the express quota.
-         */
         return expressTurn < SimulationConfig.expressPriority;
     }
 
+    /** Starts the next ready train. */
     private void chooseTrain() {
-        /*
-         * Picks the next ready train by priority and starts it from the siding or the incoming track.
-         * No parameters or return value.
-         */
-        Train nextExpress = findReadyTrain(TrainType.EXPRESS);
-        Train nextFreight = findReadyTrain(TrainType.FREIGHT);
+        Train nextExpress = findReadyTrain(Train.EXPRESS);
+        Train nextFreight = findReadyTrain(Train.FREIGHT);
+        // Give express priority when it has turns left or no freight is ready.
         Train next = nextExpress != null && (nextFreight == null || hasExpressPriority()) ? nextExpress : nextFreight;
+        // Leave the junction idle until a train is ready.
         if (next == null) {
             return;
         }
+        // Reverse the top train out of the siding.
         if (next == siding.getTopTrain()) {
             // Popping the train makes the free track length its current head position.
             siding.pop();
-            beginMovement(next, State.LEAVING_SIDING, siding.getFreeTrackPixels(), -next.getLengthPixels());
+            beginMovement(next, LEAVING_SIDING, siding.getFreeTrackPixels(), -next.getLengthPixels());
         } else {
+            // Take the front train from its incoming queue.
             getIncomingQueue(next.getType()).poll();
-            beginMovement(next, State.APPROACHING_SWITCH, -approachDistance, 0);
+            beginMovement(next, APPROACHING_SWITCH, -approachDistance, 0);
         }
     }
 
+    /** Handles the end of a train movement. */
     private void finishMovement() {
-        /*
-         * Routes, parks, or removes the train when it reaches the end of its current movement.
-         * No parameters or return value.
-         */
+        // Continue dispatch based on the movement that just ended.
         switch (state) {
             case APPROACHING_SWITCH:
+                // Choose the route once the train reaches the switch.
                 routeAtSwitch();
                 break;
             case ENTERING_SIDING:
+                // Add the arriving train to the siding stack.
+                // Free the junction once the train is parked.
                 if (siding.push(movingTrain)) {
                     clearMovement();
                 } else {
+                    // Send the train outbound if it cannot park.
                     warnAndDispatch();
                 }
                 break;
             case LEAVING_SIDING:
+                // Send the train outbound once it has reversed past the switch.
                 dispatch();
                 break;
             case OUTBOUND:
+                // Release the train ID after it clears the mainline.
                 activeIds.remove(outbound.poll().getId());
                 clearMovement();
                 break;
             default:
+                // There is no movement to finish when idle.
                 break;
         }
     }
 
+    /** Chooses between the siding and mainline. */
     private void routeAtSwitch() {
-        /*
-         * Sends freight to the siding when a ready express train has priority. Otherwise dispatches the train.
-         * No parameters or return value.
-         */
-        boolean divert = movingTrain.getType() == TrainType.FREIGHT
-                && hasExpressPriority() && findReadyTrain(TrainType.EXPRESS) != null;
+        boolean divert = movingTrain.getType() == Train.FREIGHT
+                && hasExpressPriority() && findReadyTrain(Train.EXPRESS) != null;
+        // Use the mainline when freight does not need to yield.
         if (!divert) {
             dispatch();
         } else if (siding.canPush(movingTrain)) {
+            // Park the freight train when the siding has room.
             warning = "";
-            beginMovement(movingTrain, State.ENTERING_SIDING, 0, siding.getFreeTrackPixels());
+            beginMovement(movingTrain, ENTERING_SIDING, 0, siding.getFreeTrackPixels());
         } else {
+            // Warn and send the freight outbound if it cannot fit.
             warnAndDispatch();
         }
     }
 
+    /** Reports siding overflow and sends the train outbound. */
     private void warnAndDispatch() {
-        /*
-         * Reports that the siding is full and routes the train onto the outbound track.
-         * No parameters or return value.
-         */
         warning = "Stack Overflow. " + movingTrain.getId() + " sent outbound.";
         headPosition = 0;
         dispatch();
     }
 
+    /** Updates priority and sends the train outbound. */
     private void dispatch() {
-        /*
-         * Updates the priority counts and sends the moving train onto the outbound track.
-         * No parameters or return value.
-         */
-        // If no express train is ready, a freight dispatch can reset the counts before the express quota.
-        if (movingTrain.getType() == TrainType.EXPRESS) {
+        // Count the express turn without exceeding its quota.
+        if (movingTrain.getType() == Train.EXPRESS) {
             expressTurn = Math.min(expressTurn + 1, SimulationConfig.expressPriority);
         } else if (hasExpressPriority() || ++freightTurn == SimulationConfig.freightPriority) {
+            // Start a new dispatch round when freight takes its turn.
             expressTurn = 0;
             freightTurn = 0;
         }
         outbound.add(movingTrain);
         double tailClearPosition = SimulationConfig.outboundLength + movingTrain.getLengthPixels();
-        beginMovement(outbound.getFirstTrain(), State.OUTBOUND, headPosition, tailClearPosition);
+        beginMovement(outbound.getFirstTrain(), OUTBOUND, headPosition, tailClearPosition);
     }
 
-    private void beginMovement(Train train, State nextState, double startingPosition, double destinationPosition) {
-        /*
-         * Records a new movement and its endpoints.
-         * @param train Train to move.
-         * @param nextState Stage of movement to start.
-         * @param startingPosition Starting head position relative to Switch A, in pixels.
-         * @param destinationPosition Target head position relative to Switch A, in pixels.
-         * No return value.
-         */
+    /**
+     * Records a new movement and its endpoints.
+     * @param train Train to move.
+     * @param nextState Stage of movement to start.
+     * @param startingPosition Starting head position relative to Switch A, in pixels.
+     * @param destinationPosition Target head position relative to Switch A, in pixels.
+     */
+    private void beginMovement(Train train, int nextState, double startingPosition, double destinationPosition) {
         movingTrain = train;
         state = nextState;
         headPosition = startingPosition;
         destination = destinationPosition;
     }
 
+    /** Marks the junction idle. */
     private void clearMovement() {
-        /*
-         * Clears the moving train and marks the engine idle.
-         * No parameters or return value.
-         */
         movingTrain = null;
-        state = State.IDLE;
+        state = IDLE;
     }
 
+    /** {@return the moving train's speed in pixels per second} */
     private double calculatePixelsPerSecond() {
-        /*
-         * Converts the moving train speed to match the elapsed time used by the engine.
-         * No parameters.
-         * @return The speed in pixels per second.
-         */
         return movingTrain.getSpeed() * 1000.0 / SimulationConfig.timerDelay;
     }
 }
