@@ -1,6 +1,6 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Date: December 9th, 2026
+Last modified: December 11, 2026
 Description: Stores held trains in last-in, first-out order and tracks their combined length. Checks
 both the train-unit limit and the available track length before accepting another
 train.
@@ -18,26 +18,46 @@ public final class SidingStack implements Iterable<Train> {
     private final Stack<Train> trains = new Stack<>();
     private int occupiedUnits;
 
-    /** Creates an empty siding. */
-    public SidingStack() {}
+    public SidingStack() {
+        /*
+         * Creates an empty siding stack.
+         * No parameters or return value.
+         */
+    }
 
-    /** Returns whether the train fits under the logical unit limit. */
     public boolean hasLogicalSpace(Train train) {
-        return train.getLength() <= SimulationConfig.SIDING_CAPACITY - occupiedUnits;
+        /*
+         * Checks whether the train fits within the siding limit in train units.
+         * @param train Train to check.
+         * @return True if enough units are available.
+         */
+        return train.getLength() <= SimulationConfig.sidingCapacity - occupiedUnits;
     }
 
-    /** Returns the usable track length left, in pixels. */
     public int getFreeTrackPixels() {
-        return SimulationConfig.SIDING_LENGTH - occupiedUnits * SimulationConfig.PIXELS_PER_UNIT;
+        /*
+         * Calculates how much physical track is available in the siding.
+         * No parameters.
+         * @return The unoccupied track length in pixels.
+         */
+        return SimulationConfig.sidingLength - occupiedUnits * SimulationConfig.pixelsPerUnit;
     }
 
-    /** Returns whether the train fits within both siding limits. */
     public boolean canPush(Train train) {
+        /*
+         * Checks both the unit capacity and the available track length.
+         * @param train Train to check.
+         * @return True if the siding can hold the train.
+         */
         return hasLogicalSpace(train) && train.getLengthPixels() <= getFreeTrackPixels();
     }
 
-    /** Places a train on top if it fits, leaving the stack unchanged otherwise. */
     public boolean push(Train train) {
+        /*
+         * Places a train at the top of the siding stack if it fits.
+         * @param train Train to hold.
+         * @return True if the train was added.
+         */
         if (!canPush(train)) {
             return false;
         }
@@ -46,8 +66,12 @@ public final class SidingStack implements Iterable<Train> {
         return true;
     }
 
-    /** Removes and returns the most recently held train, or null if empty. */
     public Train pop() {
+        /*
+         * Removes the most recently held train and frees its track space.
+         * No parameters.
+         * @return The removed train, or null if the siding is empty.
+         */
         if (isEmpty()) {
             return null;
         }
@@ -56,24 +80,40 @@ public final class SidingStack implements Iterable<Train> {
         return train;
     }
 
-    /** Returns the next train that can leave, or null if empty. */
-    public Train peek() {
+    public Train getTopTrain() {
+        /*
+         * Reads the next train to leave the siding without removing it.
+         * No parameters.
+         * @return The top train, or null if the siding is empty.
+         */
         return isEmpty() ? null : trains.peek();
     }
 
-    /** Returns whether the siding is empty. */
     public boolean isEmpty() {
+        /*
+         * Checks whether the siding holds any trains.
+         * No parameters.
+         * @return True if the siding is empty.
+         */
         return trains.isEmpty();
     }
 
-    /** Returns the total length of the held trains in units. */
     public int getOccupiedUnits() {
+        /*
+         * Reports how much of the siding the held trains occupy.
+         * No parameters.
+         * @return The total occupied length in train units.
+         */
         return occupiedUnits;
     }
 
-    /** Iterates from the bottom of the stack to the top. */
     @Override
     public Iterator<Train> iterator() {
+        /*
+         * Provides a way to read the siding in the order the trains were added.
+         * No parameters.
+         * @return An iterator that starts at the bottom of the stack.
+         */
         return trains.iterator();
     }
 }

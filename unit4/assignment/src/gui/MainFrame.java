@@ -1,6 +1,6 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Date: December 9th, 2026
+Last modified: December 11, 2026
 Description: Assembles the simulator window and uses a Swing timer to advance the dispatch engine
 and refresh the displays. Saves the remaining trains when the application closes.
 */
@@ -32,22 +32,33 @@ public final class MainFrame extends JFrame {
     private boolean started;
     private long lastTick;
 
-    /** Builds a window for an engine whose initial train data has already been loaded. */
     public MainFrame(DispatchEngine engine, TrainFileReader files, String loadWarning) throws IOException {
+        /*
+         * Builds the simulator window and connects the panels and timer.
+         * @param engine Dispatch engine with the initial trains loaded.
+         * @param files Reader that saves the remaining trains on exit.
+         * @param loadWarning Warning text from loading the saved trains.
+         * No return value.
+         */
         super("Train Dispatch & Rail Switching Simulator");
         this.engine = engine;
         this.files = files;
         tracks = new TrackPanel(engine);
         controls = new ControlPanel(engine, this::refresh, this::startSimulation, this::shutdown);
-        timer = new Timer(SimulationConfig.TIMER_DELAY, event -> tick());
+        timer = new Timer(SimulationConfig.timerDelay, event -> tick());
 
-        setSize(SimulationConfig.WINDOW_WIDTH, SimulationConfig.WINDOW_HEIGHT);
-        setMinimumSize(new Dimension(SimulationConfig.WINDOW_WIDTH - 40, SimulationConfig.WINDOW_HEIGHT - 60));
+        setSize(SimulationConfig.windowWidth, SimulationConfig.windowHeight);
+        setMinimumSize(new Dimension(SimulationConfig.windowWidth - 40, SimulationConfig.windowHeight - 60));
         setLocationRelativeTo(null);
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
             @Override
             public void windowClosing(WindowEvent event) {
+                /*
+                 * Saves the remaining trains when the user closes the window.
+                 * @param event Swing notification that the user requested to close the window.
+                 * No return value.
+                 */
                 shutdown();
             }
         });
@@ -65,11 +76,15 @@ public final class MainFrame extends JFrame {
     }
 
     private void startSimulation() {
+        /*
+         * Starts the timer and dispatches any train that is already ready.
+         * No parameters or return value.
+         */
         if (started) {
             return;
         }
         started = true;
-        controls.markStarted();
+        controls.disableStartButton();
         lastTick = System.nanoTime();
         engine.advance(0);
         refresh();
@@ -77,29 +92,44 @@ public final class MainFrame extends JFrame {
     }
 
     private void tick() {
-        long now = System.nanoTime();
-        engine.advance((now - lastTick) / 1_000_000_000.0);
-        lastTick = now;
+        /*
+         * Advances the engine by the time since the previous tick and redraws the display.
+         * No parameters or return value.
+         */
+        long currentTick = System.nanoTime();
+        engine.advance((currentTick - lastTick) / 1_000_000_000.0);
+        lastTick = currentTick;
         refresh();
     }
 
     private void refresh() {
+        /*
+         * Updates the status panel and schedules a repaint of the tracks.
+         * No parameters or return value.
+         */
         status.refresh(engine, started);
         tracks.repaint();
     }
 
     private void shutdown() {
-        boolean running = timer.isRunning();
+        /*
+         * Saves and closes the window. Resumes the timer if saving fails and the timer was running.
+         * No parameters or return value.
+         */
+        boolean wasRunning = timer.isRunning();
         timer.stop();
+
         try {
             files.save(engine);
-            dispose();
         } catch (IOException exception) {
             status.setFileWarning("Could not save train data. " + exception.getMessage());
-            if (running) {
+            if (wasRunning) {
                 lastTick = System.nanoTime();
                 timer.start();
             }
+            return;
         }
+
+        dispose();
     }
 }

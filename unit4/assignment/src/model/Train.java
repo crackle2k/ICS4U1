@@ -1,6 +1,6 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Date: December 9th, 2026
+Last modified: December 11, 2026
 Description: Represents a train with an ID, type, length, speed, and arrival countdown. Validates
 the train's details and converts its length from units to track pixels.
 */
@@ -17,8 +17,15 @@ public final class Train {
     private final int speed;
     private double remainingArrivalTime;
 
-    /** Creates a train after checking its ID, length, and arrival time. */
-    public Train(String id, TrainType type, int length, double arrivalTime) {
+    public Train(String id, TrainType type, int length, double arrivalSeconds) {
+        /*
+         * Checks the train details and sets its starting countdown.
+         * @param id Train ID with the prefix for its type and four digits.
+         * @param type Express or freight.
+         * @param length Train length in units.
+         * @param arrivalSeconds Seconds before the train is ready to move.
+         * No return value.
+         */
         if (id == null || type == null || !id.matches("[EF][1-9][0-9]{3}") || id.charAt(0) != type.getPrefix()) {
             throw new IllegalArgumentException("Use the selected type's prefix followed by a number from 1000 to 9999.");
         }
@@ -28,54 +35,87 @@ public final class Train {
         if (length < 2) {
             throw new IllegalArgumentException("Freight trains must be at least 2 units long.");
         }
-        if (!Double.isFinite(arrivalTime) || arrivalTime < 0) {
+        if (!Double.isFinite(arrivalSeconds) || arrivalSeconds < 0) {
             throw new IllegalArgumentException("Arrival duration must be a nonnegative number of seconds.");
         }
+
         this.id = id;
         this.type = type;
         this.length = length;
         speed = type.getSpeed();
-        remainingArrivalTime = arrivalTime;
+        remainingArrivalTime = arrivalSeconds;
     }
 
-    /** Returns this train's ID. */
     public String getId() {
+        /*
+         * Identifies this train in the queues and status display.
+         * No parameters.
+         * @return The train ID.
+         */
         return id;
     }
 
-    /** Returns this train's type. */
     public TrainType getType() {
+        /*
+         * Identifies the track and dispatch rules for this train.
+         * No parameters.
+         * @return The train type.
+         */
         return type;
     }
 
-    /** Returns the length in units. */
     public int getLength() {
+        /*
+         * Reports the train length for the siding capacity check and saved records.
+         * No parameters.
+         * @return The length in train units.
+         */
         return length;
     }
 
-    /** Returns the length in track pixels. */
     public double getLengthPixels() {
-        return length * (double) SimulationConfig.PIXELS_PER_UNIT;
+        /*
+         * Converts the train length to the scale used on the tracks.
+         * No parameters.
+         * @return The length in pixels.
+         */
+        return length * (double) SimulationConfig.pixelsPerUnit;
     }
 
-    /** Returns the speed in pixels per timer interval. */
     public int getSpeed() {
+        /*
+         * Reports how far the train travels each timer interval.
+         * No parameters.
+         * @return The speed in pixels per timer interval.
+         */
         return speed;
     }
 
-    /** Returns the seconds until this train arrives. */
     public double getRemainingArrivalTime() {
+        /*
+         * Reports when this train will be ready to move.
+         * No parameters.
+         * @return The seconds left on the arrival countdown.
+         */
         return remainingArrivalTime;
     }
 
-    /** Reduces the arrival countdown by the elapsed simulation time. */
-    public void updateArrival(double elapsedSeconds) {
+    public void advanceArrivalCountdown(double elapsedSeconds) {
+        /*
+         * Reduces the countdown to a minimum of zero.
+         * @param elapsedSeconds Seconds since the previous simulation update.
+         * No return value.
+         */
         remainingArrivalTime = Math.max(0, remainingArrivalTime - elapsedSeconds);
     }
 
-    /** Returns the ID and length for the live displays. */
     @Override
     public String toString() {
+        /*
+         * Formats the train for the queue and siding displays.
+         * No parameters.
+         * @return The train ID and length in units.
+         */
         return id + "   " + length + " units";
     }
 }

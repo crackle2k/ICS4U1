@@ -1,8 +1,7 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Date: December 9th, 2026
-Description: Provides controls to register express and freight trains manually or at random, start
-the simulation, and exit. Displays any errors from train registration.
+Last modified: December 11, 2026
+Description: Lets users register trains, start the simulation, and exit. Shows registration errors.
 */
 
 package gui;
@@ -17,6 +16,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JTextField;
+import model.Train;
 import model.TrainType;
 import simulation.DispatchEngine;
 import util.InputValidator;
@@ -25,84 +25,116 @@ import util.TrainGenerator;
 /** Provides train registration and simulation controls. */
 public final class ControlPanel extends JPanel {
     private static final long serialVersionUID = 1L;
-    private final JTextField id = new JTextField(6);
-    private final JTextField length = new JTextField("2", 3);
-    private final JTextField arrival = new JTextField("0", 5);
-    private final JRadioButton express = new JRadioButton("Express", true);
-    private final JButton start = new JButton("Start");
-    private final JLabel warning = new JLabel(" ");
+    private final JTextField idField = new JTextField(6);
+    private final JTextField lengthField = new JTextField("2", 3);
+    private final JTextField arrivalField = new JTextField("0", 5);
+    private final JRadioButton expressOption = new JRadioButton("Express", true);
+    private final JButton startButton = new JButton("Start");
+    private final JLabel warningLabel = new JLabel(" ");
 
-    /** Creates controls that register trains with the engine and call the frame's lifecycle actions. */
-    public ControlPanel(DispatchEngine engine, Runnable refresh, Runnable startSimulation, Runnable exitSimulation) {
-        super();
+    public ControlPanel(DispatchEngine engine, Runnable refreshDisplay, Runnable startSimulation,
+            Runnable exitSimulation) {
+        /*
+         * Builds the train registration and simulation controls.
+         * @param engine Dispatch engine that receives registrations.
+         * @param refreshDisplay Action that updates the display after registration.
+         * @param startSimulation Action that starts the simulator.
+         * @param exitSimulation Action that saves and closes the window.
+         * No return value.
+         */
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setBorder(BorderFactory.createTitledBorder("Train registration and controls"));
 
-        ButtonGroup types = new ButtonGroup();
-        JRadioButton freight = new JRadioButton("Freight");
-        types.add(express);
-        types.add(freight);
+        ButtonGroup trainTypes = new ButtonGroup();
+        JRadioButton freightOption = new JRadioButton("Freight");
+        trainTypes.add(expressOption);
+        trainTypes.add(freightOption);
 
         TrainGenerator generator = new TrainGenerator();
-        JButton register = new JButton("Register");
-        Runnable manualEntry = () -> {
-            TrainType type = express.isSelected() ? TrainType.EXPRESS : TrainType.FREIGHT;
-            engine.register(InputValidator.parse(id.getText(), type, length.getText(), arrival.getText()));
-            id.setText("");
-            id.requestFocusInWindow();
-        };
-        register.addActionListener(event -> submit(manualEntry, refresh));
-        id.addActionListener(event -> register.doClick());
-        length.addActionListener(event -> register.doClick());
-        arrival.addActionListener(event -> register.doClick());
+        JButton registerButton = new JButton("Register");
+        registerButton.addActionListener(event -> submit(() -> registerManualTrain(engine), refreshDisplay));
+        idField.addActionListener(event -> registerButton.doClick());
+        lengthField.addActionListener(event -> registerButton.doClick());
+        arrivalField.addActionListener(event -> registerButton.doClick());
 
-        JButton random = new JButton("Random Train");
-        random.addActionListener(event -> submit(() -> generator.registerRandomTrain(engine), refresh));
-        start.setFocusable(false);
-        start.addActionListener(event -> startSimulation.run());
-        JButton exit = new JButton("Exit");
-        exit.addActionListener(event -> exitSimulation.run());
+        JButton randomButton = new JButton("Random Train");
+        randomButton.addActionListener(event -> submit(() -> generator.registerRandomTrain(engine), refreshDisplay));
+        startButton.setFocusable(false);
+        startButton.addActionListener(event -> startSimulation.run());
+        JButton exitButton = new JButton("Exit");
+        exitButton.addActionListener(event -> exitSimulation.run());
 
         JPanel fields = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 5));
-        fields.add(express);
-        fields.add(freight);
-        fields.add(label("Train ID", id));
-        fields.add(id);
-        fields.add(label("Length (units)", length));
-        fields.add(length);
-        fields.add(label("Arrival (s)", arrival));
-        fields.add(arrival);
-        fields.add(register);
-        fields.add(random);
+        fields.add(expressOption);
+        fields.add(freightOption);
+        fields.add(createLabel("Train ID", idField));
+        fields.add(idField);
+        fields.add(createLabel("Length (units)", lengthField));
+        fields.add(lengthField);
+        fields.add(createLabel("Arrival (s)", arrivalField));
+        fields.add(arrivalField);
+        fields.add(registerButton);
+        fields.add(randomButton);
         add(fields);
 
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEADING, 8, 4));
-        actions.add(start);
-        actions.add(exit);
-        warning.setForeground(new Color(155, 40, 26));
-        actions.add(warning);
+        actions.add(startButton);
+        actions.add(exitButton);
+        warningLabel.setForeground(new Color(155, 40, 26));
+        actions.add(warningLabel);
         add(actions);
     }
 
-    /** Disables Start after the timer begins. */
-    public void markStarted() {
-        start.setEnabled(false);
+    public void disableStartButton() {
+        /*
+         * Disables Start once the simulation has started.
+         * No parameters or return value.
+         */
+        startButton.setEnabled(false);
     }
 
-    private JLabel label(String text, JTextField field) {
+    private void registerManualTrain(DispatchEngine engine) {
+        /*
+         * Registers the values from the form and clears the ID field after success.
+         * @param engine Dispatch engine that receives the new train.
+         * No return value.
+         */
+        TrainType type = expressOption.isSelected() ? TrainType.EXPRESS : TrainType.FREIGHT;
+        Train train = InputValidator.parseTrain(idField.getText(), type, lengthField.getText(), arrivalField.getText());
+        engine.register(train);
+
+        idField.setText("");
+        idField.requestFocusInWindow();
+    }
+
+    private JLabel createLabel(String text, JTextField field) {
+        /*
+         * Associates a label with its text field for accessibility.
+         * @param text Label text.
+         * @param field Text field the label describes.
+         * @return The label for the field.
+         */
         JLabel label = new JLabel(text);
         label.setLabelFor(field);
         field.getAccessibleContext().setAccessibleName(text);
         return label;
     }
 
-    private void submit(Runnable registration, Runnable refresh) {
+    private void submit(Runnable registration, Runnable refreshDisplay) {
+        /*
+         * Runs a registration and shows validation errors on the form.
+         * @param registration Action that registers the train.
+         * @param refreshDisplay Action that updates the display after registration.
+         * No return value.
+         */
         try {
             registration.run();
-            warning.setText(" ");
-            refresh.run();
         } catch (IllegalArgumentException exception) {
-            warning.setText(exception.getMessage());
+            warningLabel.setText(exception.getMessage());
+            return;
         }
+
+        warningLabel.setText(" ");
+        refreshDisplay.run();
     }
 }

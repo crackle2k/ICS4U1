@@ -1,6 +1,6 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Date: December 9th, 2026
+Last modified: December 11, 2026
 Description: Displays the express and freight queues, the holding siding and its capacity, and the
 active train's movement and estimated time to completion. Shows dispatch and file
 warnings.
@@ -27,65 +27,84 @@ import simulation.SimulationConfig;
 /** Displays the incoming queues, siding, active movement, and warnings. */
 public final class StatusPanel extends JPanel {
     private static final long serialVersionUID = 1L;
-    private static final Color WARNING_COLOR = new Color(155, 40, 26);
+    private static final Color warningColor = new Color(155, 40, 26);
 
-    private final JTextArea express = trainArea();
-    private final JTextArea freight = trainArea();
-    private final JTextArea siding = trainArea();
+    private final JTextArea express = createTrainArea();
+    private final JTextArea freight = createTrainArea();
+    private final JTextArea siding = createTrainArea();
     private final JLabel status = new JLabel("Ready to start");
     private final JLabel junctionWarning = new JLabel(" ");
     private final JLabel fileWarning = new JLabel(" ");
 
-    /** Creates the read-only train listings and status display. */
     public StatusPanel() {
+        /*
+         * Builds the read-only queue, siding, and dispatch displays.
+         * No parameters or return value.
+         */
         super(new BorderLayout(0, 10));
         JPanel lists = new JPanel(new GridLayout(1, 3, 10, 0));
-        lists.add(list("Express queue · front first", express));
-        lists.add(list("Freight queue · front first", freight));
-        lists.add(list("Holding siding · top first", siding));
+        lists.add(createTrainList("Express queue · front first", express));
+        lists.add(createTrainList("Freight queue · front first", freight));
+        lists.add(createTrainList("Holding siding · top first", siding));
         add(lists, BorderLayout.CENTER);
 
         JPanel details = new JPanel(new GridLayout(3, 1, 0, 3));
         details.setBorder(BorderFactory.createTitledBorder("Dispatch status"));
         status.setFont(status.getFont().deriveFont(Font.BOLD));
-        junctionWarning.setForeground(WARNING_COLOR);
-        fileWarning.setForeground(WARNING_COLOR);
+        junctionWarning.setForeground(warningColor);
+        fileWarning.setForeground(warningColor);
         details.add(status);
         details.add(junctionWarning);
         details.add(fileWarning);
         add(details, BorderLayout.SOUTH);
     }
 
-    /** Shows a load or save problem. */
     public void setFileWarning(String message) {
+        /*
+         * Updates the warning label and tooltip for file errors.
+         * @param message Load or save warning. An empty message clears the warning.
+         * No return value.
+         */
         fileWarning.setText(message.isBlank() ? " " : message);
         fileWarning.setToolTipText(message.isBlank() ? null : message);
     }
 
-    /** Updates the lists, capacity, and active movement from the current engine state. */
     public void refresh(DispatchEngine engine, boolean started) {
-        updateArea(express, queueText(engine.getIncoming(TrainType.EXPRESS)));
-        updateArea(freight, queueText(engine.getIncoming(TrainType.FREIGHT)));
+        /*
+         * Updates the lists, siding capacity, and movement status.
+         * @param engine Dispatch engine to read.
+         * @param started Whether the user has started the simulation.
+         * No return value.
+         */
+        updateArea(express, formatQueue(engine.getIncoming(TrainType.EXPRESS)));
+        updateArea(freight, formatQueue(engine.getIncoming(TrainType.FREIGHT)));
 
         StringBuilder held = new StringBuilder();
+        // The siding stores trains bottom first. Show the next train to leave at the top.
         for (Train train : engine.getHeld()) {
-            held.insert(0, trainText(train) + "\n");
+            held.insert(0, formatTrain(train) + "\n");
         }
         if (held.length() == 0) {
             held.append("Empty\n");
         }
         int occupied = engine.getSidingUnits();
-        held.append("\nStack: ").append(occupied).append(" / ").append(SimulationConfig.SIDING_CAPACITY).append(" units\n")
-                .append("Track: ").append(occupied * SimulationConfig.PIXELS_PER_UNIT).append(" / ")
-                .append(SimulationConfig.SIDING_LENGTH).append(" px");
+        held.append("\nStack: ").append(occupied).append(" / ").append(SimulationConfig.sidingCapacity).append(" units\n")
+                .append("Track: ").append(occupied * SimulationConfig.pixelsPerUnit).append(" / ")
+                .append(SimulationConfig.sidingLength).append(" px");
         updateArea(siding, held.toString());
 
         String warning = engine.getWarning();
         junctionWarning.setText(warning.isEmpty() ? " " : warning);
-        status.setText(statusText(engine, started));
+        status.setText(formatStatus(engine, started));
     }
 
-    private String statusText(DispatchEngine engine, boolean started) {
+    private String formatStatus(DispatchEngine engine, boolean started) {
+        /*
+         * Formats the ready, idle, or moving state for the status label.
+         * @param engine Dispatch engine to read.
+         * @param started Whether the user has started the simulation.
+         * @return The status text, including the estimated time if a train is moving.
+         */
         if (!started) {
             return "Ready to start";
         }
@@ -103,21 +122,36 @@ public final class StatusPanel extends JPanel {
         return String.format(Locale.ROOT, "%s %s    ·    ETA %.1f s", train.getId(), destination, engine.getEtaSeconds());
     }
 
-    private String queueText(Iterable<Train> trains) {
+    private String formatQueue(Iterable<Train> trains) {
+        /*
+         * Lists trains in queue order, one per line.
+         * @param trains Trains to display, front first.
+         * @return The queue text, or "Empty" if there are no trains.
+         */
         StringBuilder text = new StringBuilder();
         for (Train train : trains) {
-            text.append(trainText(train)).append('\n');
+            text.append(formatTrain(train)).append('\n');
         }
         return text.length() == 0 ? "Empty" : text.toString();
     }
 
-    private String trainText(Train train) {
+    private String formatTrain(Train train) {
+        /*
+         * Combines the train details with its arrival countdown.
+         * @param train Train to display.
+         * @return The ID, length, and arrival status of the train.
+         */
         double seconds = train.getRemainingArrivalTime();
         String arrival = seconds == 0 ? "Ready" : String.format(Locale.ROOT, "%.0f s", Math.ceil(seconds));
         return train + "   " + arrival;
     }
 
-    private static JTextArea trainArea() {
+    private static JTextArea createTrainArea() {
+        /*
+         * Builds a read-only text area for a queue or the siding.
+         * No parameters.
+         * @return The formatted text area.
+         */
         JTextArea area = new JTextArea();
         area.setEditable(false);
         area.setMargin(new Insets(5, 7, 5, 7));
@@ -125,7 +159,13 @@ public final class StatusPanel extends JPanel {
         return area;
     }
 
-    private JScrollPane list(String title, JTextArea area) {
+    private JScrollPane createTrainList(String title, JTextArea area) {
+        /*
+         * Wraps a train text area in a titled, scrollable panel.
+         * @param title Border text and accessible name.
+         * @param area Text area listing the trains.
+         * @return The scroll pane containing the text area.
+         */
         JScrollPane scroll = new JScrollPane(area);
         scroll.setBorder(BorderFactory.createTitledBorder(title));
         area.getAccessibleContext().setAccessibleName(title);
@@ -133,6 +173,12 @@ public final class StatusPanel extends JPanel {
     }
 
     private void updateArea(JTextArea area, String text) {
+        /*
+         * Changes the text if needed and keeps the previous caret position when possible.
+         * @param area Text area to update.
+         * @param text New contents for the text area.
+         * No return value.
+         */
         if (!area.getText().equals(text)) {
             int caret = area.getCaretPosition();
             area.setText(text);
