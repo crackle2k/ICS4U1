@@ -1,14 +1,16 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Last modified: December 11, 2026
+Date: December 11th, 2026
 Description: Starts the Train Dispatch & Rail Switching Simulator. Loads saved incoming and held
 trains, then opens the Swing window where users can register trains and watch them move
 through the junction.
 */
 
+/* Note: All train assets were drawn by us */
+
 import gui.MainFrame;
+import java.io.File;
 import java.io.IOException;
-import java.nio.file.Path;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import simulation.DispatchEngine;
@@ -31,13 +33,13 @@ public final class Main {
          * No parameters or return value.
          */
         DispatchEngine engine = new DispatchEngine();
-        TrainFileReader files = new TrainFileReader(Path.of("data"));
+        TrainFileReader files = new TrainFileReader(new File("data"));
         MainFrame window;
         try {
             String loadWarning = files.load(engine);
             window = new MainFrame(engine, files, loadWarning);
         } catch (IOException exception) {
-            JOptionPane.showMessageDialog(null, "Could not start the train simulator. " + exception.getMessage(),
+            JOptionPane.showMessageDialog(null, "Startup failed. " + exception.getMessage(),
                     "Train Dispatch", JOptionPane.ERROR_MESSAGE);
             return;
         }

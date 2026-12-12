@@ -1,6 +1,6 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Last modified: December 11, 2026
+Date: December 11th, 2026
 Description: Stores trains in first-in, first-out order for the incoming tracks and outbound
 mainline.
 */

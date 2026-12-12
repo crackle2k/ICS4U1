@@ -1,6 +1,6 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Last modified: December 11, 2026
+Date: December 11th, 2026
 Description: Displays the express and freight queues, the holding siding and its capacity, and the
 active train's movement and estimated time to completion. Shows dispatch and file
 warnings.
@@ -88,9 +88,7 @@ public final class StatusPanel extends JPanel {
             held.append("Empty\n");
         }
         int occupied = engine.getSidingUnits();
-        held.append("\nStack: ").append(occupied).append(" / ").append(SimulationConfig.sidingCapacity).append(" units\n")
-                .append("Track: ").append(occupied * SimulationConfig.pixelsPerUnit).append(" / ")
-                .append(SimulationConfig.sidingLength).append(" px");
+        held.append("\nStack: ").append(occupied).append(" / ").append(SimulationConfig.sidingCapacity).append(" units");
         updateArea(siding, held.toString());
 
         String warning = engine.getWarning();
@@ -110,15 +108,26 @@ public final class StatusPanel extends JPanel {
         }
         Train train = engine.getMovingTrain();
         if (train == null) {
-            return engine.hasTrains() ? "Idle · waiting for the next arrival" : "Idle · waiting for a train";
+            return engine.hasTrains() ? "Waiting for arrival" : "No trains";
         }
-        String destination = switch (engine.getState()) {
-            case APPROACHING_SWITCH -> "approaching Switch A";
-            case ENTERING_SIDING -> "entering the holding siding";
-            case LEAVING_SIDING -> "reversing out of the holding siding";
-            case OUTBOUND -> "clearing the outbound mainline";
-            case IDLE -> "waiting";
-        };
+        String destination;
+        switch (engine.getState()) {
+            case APPROACHING_SWITCH:
+                destination = "approaching Switch A";
+                break;
+            case ENTERING_SIDING:
+                destination = "entering siding";
+                break;
+            case LEAVING_SIDING:
+                destination = "backing out of siding";
+                break;
+            case OUTBOUND:
+                destination = "heading outbound";
+                break;
+            default:
+                destination = "waiting";
+                break;
+        }
         return String.format(Locale.ROOT, "%s %s    ·    ETA %.1f s", train.getId(), destination, engine.getEtaSeconds());
     }
 

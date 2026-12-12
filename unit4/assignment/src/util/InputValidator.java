@@ -1,6 +1,6 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Last modified: December 11, 2026
+Date: December 11th, 2026
 Description: Parses train IDs, lengths, and arrival durations from the registration form or saved
 files. Uses the selected train type or infers it from the ID prefix.
 */
@@ -33,13 +33,13 @@ public final class InputValidator {
         try {
             units = Integer.parseInt(lengthText.strip());
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException("Enter a whole number for the train length.");
+            throw new IllegalArgumentException("Length must be a whole number.");
         }
 
         try {
             seconds = Double.parseDouble(arrivalText.strip());
         } catch (NumberFormatException exception) {
-            throw new IllegalArgumentException("Enter a nonnegative number for the arrival duration.");
+            throw new IllegalArgumentException("Enter an arrival time of 0 or more.");
         }
 
         return new Train(trainId.strip(), type, units, seconds);

@@ -1,6 +1,6 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Last modified: December 11, 2026
+Date: December 11th, 2026
 Description: Stores the simulator's shared settings, including track dimensions, siding capacity,
 train speeds, dispatch priorities, and the timer interval.
 */

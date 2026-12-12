@@ -1,6 +1,6 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Last modified: December 11, 2026
+Date: December 11th, 2026
 Description: Lets users register trains, start the simulation, and exit. Shows registration errors.
 */
 
@@ -43,7 +43,7 @@ public final class ControlPanel extends JPanel {
          * No return value.
          */
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
-        setBorder(BorderFactory.createTitledBorder("Train registration and controls"));
+        setBorder(BorderFactory.createTitledBorder("Train controls"));
 
         ButtonGroup trainTypes = new ButtonGroup();
         JRadioButton freightOption = new JRadioButton("Freight");

@@ -1,6 +1,6 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Last modified: December 11, 2026
+Date: December 11th, 2026
 Description: Manages train arrivals and dispatches one train through the junction at a time. Applies
 express and freight priorities and routes trains to the outbound track or holding
 siding.
@@ -8,9 +8,7 @@ siding.
 
 package simulation;
 
-import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import model.Train;
 import model.TrainType;
@@ -54,7 +52,7 @@ public final class DispatchEngine {
          */
         checkUniqueId(train);
         if (train.getRemainingArrivalTime() < getLastArrivalTime(train.getType())) {
-            throw new IllegalArgumentException("Arrival must be at or after the last train of this type.");
+            throw new IllegalArgumentException("Arrival is earlier than the last train in this queue.");
         }
         getIncomingQueue(train.getType()).add(train);
         activeIds.add(train.getId());
@@ -73,7 +71,7 @@ public final class DispatchEngine {
         }
         double arrival = Math.max(train.getRemainingArrivalTime(), getLastArrivalTime(train.getType()));
         register(new Train(train.getId(), train.getType(), train.getLength(), arrival));
-        warning = "Stack Overflow: " + train.getId() + " was placed in its incoming queue.";
+        warning = "Stack Overflow. " + train.getId() + " queued.";
         return false;
     }
 
@@ -84,7 +82,7 @@ public final class DispatchEngine {
          * No return value.
          */
         if (hasActiveId(train.getId())) {
-            throw new IllegalArgumentException("Train ID " + train.getId() + " is already active.");
+            throw new IllegalArgumentException(train.getId() + " is already in use.");
         }
     }
 
@@ -220,13 +218,13 @@ public final class DispatchEngine {
         }
     }
 
-    public List<Train> getIncomingForSave() {
+    public TrainQueue getIncomingForSave() {
         /*
          * Collects the incoming trains and puts an interrupted approach or outbound movement first.
          * No parameters.
          * @return The trains to save in the incoming file.
          */
-        List<Train> remaining = new ArrayList<>();
+        TrainQueue remaining = new TrainQueue();
         if (state == State.APPROACHING_SWITCH || state == State.OUTBOUND) {
             remaining.add(movingTrain);
         }
@@ -239,13 +237,13 @@ public final class DispatchEngine {
         return remaining;
     }
 
-    public List<Train> getSidingForSave() {
+    public TrainQueue getSidingForSave() {
         /*
          * Collects the held trains bottom first and puts any interrupted siding movement on top.
          * No parameters.
          * @return The trains to save in the siding file.
          */
-        List<Train> remaining = new ArrayList<>();
+        TrainQueue remaining = new TrainQueue();
         for (Train train : siding) {
             remaining.add(train);
         }
@@ -323,20 +321,25 @@ public final class DispatchEngine {
          * No parameters or return value.
          */
         switch (state) {
-            case APPROACHING_SWITCH -> routeAtSwitch();
-            case ENTERING_SIDING -> {
+            case APPROACHING_SWITCH:
+                routeAtSwitch();
+                break;
+            case ENTERING_SIDING:
                 if (siding.push(movingTrain)) {
                     clearMovement();
                 } else {
                     warnAndDispatch();
                 }
-            }
-            case LEAVING_SIDING -> dispatch();
-            case OUTBOUND -> {
+                break;
+            case LEAVING_SIDING:
+                dispatch();
+                break;
+            case OUTBOUND:
                 activeIds.remove(outbound.poll().getId());
                 clearMovement();
-            }
-            case IDLE -> { }
+                break;
+            default:
+                break;
         }
     }
 
@@ -362,7 +365,7 @@ public final class DispatchEngine {
          * Reports that the siding is full and routes the train onto the outbound track.
          * No parameters or return value.
          */
-        warning = "Stack Overflow: " + movingTrain.getId() + " continued onto the outbound track.";
+        warning = "Stack Overflow. " + movingTrain.getId() + " sent outbound.";
         headPosition = 0;
         dispatch();
     }

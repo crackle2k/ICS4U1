@@ -1,6 +1,6 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Last modified: December 11, 2026
+Date: December 11th, 2026
 Description: Generates and registers random trains with unused IDs, valid lengths, and arrival times
 that preserve the order of each incoming queue.
 */
@@ -41,7 +41,7 @@ public final class TrainGenerator {
             id = findId(engine, type);
         }
         if (id == null) {
-            throw new IllegalArgumentException("All train IDs are currently in use.");
+            throw new IllegalArgumentException("All train IDs are in use.");
         }
 
         int maxLength = Math.min(10, Math.min(SimulationConfig.sidingLength, SimulationConfig.outboundLength)

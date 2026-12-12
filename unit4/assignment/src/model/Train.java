@@ -1,6 +1,6 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Last modified: December 11, 2026
+Date: December 11th, 2026
 Description: Represents a train with an ID, type, length, speed, and arrival countdown. Validates
 the train's details and converts its length from units to track pixels.
 */
@@ -27,16 +27,16 @@ public final class Train {
          * No return value.
          */
         if (id == null || type == null || !id.matches("[EF][1-9][0-9]{3}") || id.charAt(0) != type.getPrefix()) {
-            throw new IllegalArgumentException("Use the selected type's prefix followed by a number from 1000 to 9999.");
+            throw new IllegalArgumentException("Use E1000–E9999 for express or F1000–F9999 for freight.");
         }
         if (type == TrainType.EXPRESS && length != 2) {
-            throw new IllegalArgumentException("Express trains must be exactly 2 units long.");
+            throw new IllegalArgumentException("Express trains must be 2 units.");
         }
         if (length < 2) {
-            throw new IllegalArgumentException("Freight trains must be at least 2 units long.");
+            throw new IllegalArgumentException("Freight trains need at least 2 units.");
         }
         if (!Double.isFinite(arrivalSeconds) || arrivalSeconds < 0) {
-            throw new IllegalArgumentException("Arrival duration must be a nonnegative number of seconds.");
+            throw new IllegalArgumentException("Arrival time must be 0 or more.");
         }
 
         this.id = id;

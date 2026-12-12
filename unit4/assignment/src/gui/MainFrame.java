@@ -1,6 +1,6 @@
 /*
 Authors: Dinesh Sinnathamby and Roy Lu
-Last modified: December 11, 2026
+Date: December 11th, 2026
 Description: Assembles the simulator window and uses a Swing timer to advance the dispatch engine
 and refresh the displays. Saves the remaining trains when the application closes.
 */
@@ -48,7 +48,7 @@ public final class MainFrame extends JFrame {
         timer = new Timer(SimulationConfig.timerDelay, event -> tick());
 
         setSize(SimulationConfig.windowWidth, SimulationConfig.windowHeight);
-        setMinimumSize(new Dimension(SimulationConfig.windowWidth - 40, SimulationConfig.windowHeight - 60));
+        setMinimumSize(new Dimension(SimulationConfig.windowWidth, SimulationConfig.windowHeight - 60));
         setLocationRelativeTo(null);
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
         addWindowListener(new WindowAdapter() {
@@ -122,7 +122,7 @@ public final class MainFrame extends JFrame {
         try {
             files.save(engine);
         } catch (IOException exception) {
-            status.setFileWarning("Could not save train data. " + exception.getMessage());
+            status.setFileWarning("Save failed. " + exception.getMessage());
             if (wasRunning) {
                 lastTick = System.nanoTime();
                 timer.start();
