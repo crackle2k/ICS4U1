@@ -6,13 +6,10 @@ Description: Loads saved trains and starts the simulator.
 
 /* Note: All train assets were drawn by us */
 
-import gui.MainFrame;
 import java.io.File;
 import java.io.IOException;
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
-import simulation.DispatchEngine;
-import util.TrainFileReader;
 
 /** Launches the train dispatch simulator. */
 public final class Main {
@@ -32,7 +29,11 @@ public final class Main {
     /** Loads the saved trains and opens the window. */
     private static void launchSimulator() {
         DispatchEngine engine = new DispatchEngine();
-        TrainFileReader files = new TrainFileReader(new File("data"));
+        File dataDirectory = new File("data");
+        if (!new File("media/train").isDirectory()) {
+            dataDirectory = new File("../data");
+        }
+        TrainFileReader files = new TrainFileReader(dataDirectory);
         MainFrame window;
         // Load the saved trains before opening the window.
         try {

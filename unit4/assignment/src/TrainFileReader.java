@@ -4,16 +4,12 @@ Date: December 11th, 2026
 Description: Loads and saves train data.
 */
 
-package util;
-
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
-import model.Train;
-import simulation.DispatchEngine;
 
 /** Loads and saves the incoming queues and siding in the project's data directory. */
 public final class TrainFileReader {
@@ -136,7 +132,7 @@ public final class TrainFileReader {
             return "";
         }
         String summary = "Skipped " + skippedRows + " in " + file.getName() + ". ";
-        return summary + "Line " + firstProblemLine + " — " + firstProblem + " ";
+        return summary + "Line " + firstProblemLine + " \u2014 " + firstProblem + " ";
     }
 
     private void writeFile(File file, Iterable<Train> trains, String delimiter) throws IOException {

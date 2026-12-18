@@ -4,8 +4,6 @@ Date: December 11th, 2026
 Description: Holds settings for tracks, speeds, and timing.
 */
 
-package simulation;
-
 /** Holds the dimensions, speeds, and dispatch settings for the simulator. */
 public final class SimulationConfig {
     public static final int windowWidth = 1000;

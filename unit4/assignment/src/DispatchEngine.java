@@ -4,13 +4,8 @@ Date: December 11th, 2026
 Description: Schedules trains and moves them through the junction.
 */
 
-package simulation;
-
 import java.util.HashSet;
 import java.util.Set;
-import model.Train;
-import structures.SidingStack;
-import structures.TrainQueue;
 
 /** Schedules trains and advances one movement through the junction at a time. */
 public final class DispatchEngine {

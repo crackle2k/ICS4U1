@@ -4,10 +4,6 @@ Date: December 11th, 2026
 Description: Stores and validates train details and tracks arrival time.
 */
 
-package model;
-
-import simulation.SimulationConfig;
-
 /** Stores a train's identity, dimensions, speed, and arrival countdown. */
 public final class Train {
     public static final char EXPRESS = 'E';
@@ -29,7 +25,7 @@ public final class Train {
     public Train(String id, char type, int length, double arrivalSeconds) {
         // Check the ID range and make sure its prefix matches the train type.
         if (id == null || !id.matches("[EF][1-9][0-9]{3}") || id.charAt(0) != type) {
-            throw new IllegalArgumentException("Use E1000–E9999 for express or F1000–F9999 for freight.");
+            throw new IllegalArgumentException("Use E1000\u2013E9999 for express or F1000\u2013F9999 for freight.");
         }
         // Express trains always have two units.
         if (type == EXPRESS && length != 2) {
@@ -65,7 +61,7 @@ public final class Train {
         double seconds;
         // Read the length as a whole number.
         try {
-            units = Integer.parseInt(lengthText.strip());
+            units = Integer.parseInt(lengthText.trim());
         } catch (NumberFormatException exception) {
             // Explain what format the length field needs.
             throw new IllegalArgumentException("Length must be a whole number.");
@@ -73,13 +69,13 @@ public final class Train {
 
         // Read the arrival time, including fractional seconds.
         try {
-            seconds = Double.parseDouble(arrivalText.strip());
+            seconds = Double.parseDouble(arrivalText.trim());
         } catch (NumberFormatException exception) {
             // Show which arrival field needs correcting.
             throw new IllegalArgumentException("Enter an arrival time of 0 or more.");
         }
 
-        return new Train(trainId.strip(), type, units, seconds);
+        return new Train(trainId.trim(), type, units, seconds);
     }
 
     /**
@@ -91,7 +87,7 @@ public final class Train {
      */
     public static Train parseTrain(String trainId, String lengthText, String arrivalText) {
         // Use the ID prefix to select the train type from a file.
-        char type = trainId.strip().startsWith("E") ? EXPRESS : FREIGHT;
+        char type = trainId.trim().startsWith("E") ? EXPRESS : FREIGHT;
         return parseTrain(trainId, type, lengthText, arrivalText);
     }
 

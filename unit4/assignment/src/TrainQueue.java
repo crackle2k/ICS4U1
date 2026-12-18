@@ -4,12 +4,9 @@ Date: December 11th, 2026
 Description: Stores trains in first-in, first-out order.
 */
 
-package structures;
-
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Iterator;
-import model.Train;
 
 /** Stores trains in first-in, first-out order. */
 public final class TrainQueue implements Iterable<Train> {

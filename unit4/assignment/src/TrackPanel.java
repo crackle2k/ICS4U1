@@ -4,8 +4,6 @@ Date: December 11th, 2026
 Description: Draws the tracks and train sprites.
 */
 
-package gui;
-
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
@@ -15,9 +13,6 @@ import java.io.File;
 import java.io.IOException;
 import javax.swing.ImageIcon;
 import javax.swing.JPanel;
-import model.Train;
-import simulation.DispatchEngine;
-import simulation.SimulationConfig;
 
 /** Draws the junction tracks, parked trains, and the current movement. */
 public final class TrackPanel extends JPanel {
@@ -55,7 +50,10 @@ public final class TrackPanel extends JPanel {
      */
     public TrackPanel(DispatchEngine engine) throws IOException {
         this.engine = engine;
-        File directory = findSpriteDirectory();
+        File directory = new File("media/train");
+        if (!directory.isDirectory()) {
+            directory = new File("../media/train");
+        }
         expressEngine = loadSprite(new File(directory, "express_engine.png"));
         expressCarriage = loadSprite(new File(directory, "express_carriage.png"));
         freightEngine = loadSprite(new File(directory, "freight_engine.png"));
@@ -222,20 +220,6 @@ public final class TrackPanel extends JPanel {
         }
 
         trainCanvas.dispose();
-    }
-
-    private static File findSpriteDirectory() throws IOException {
-        File folder = new File(".").getCanonicalFile();
-        // Check parent folders so the app can also start from src.
-        while (folder != null) {
-            File directory = new File(folder, "media/train");
-            // Stop at the first folder containing the sprites.
-            if (directory.isDirectory()) {
-                return directory;
-            }
-            folder = folder.getParentFile();
-        }
-        throw new IOException("Missing media/train folder.");
     }
 
     private static Image loadSprite(File file) throws IOException {

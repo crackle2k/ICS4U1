@@ -4,8 +4,6 @@ Date: December 11th, 2026
 Description: Runs the simulator window and saves trains on exit.
 */
 
-package gui;
-
 import java.awt.BorderLayout;
 import java.awt.Dimension;
 import java.awt.event.ActionEvent;
@@ -17,9 +15,6 @@ import javax.swing.BorderFactory;
 import javax.swing.JFrame;
 import javax.swing.JPanel;
 import javax.swing.Timer;
-import simulation.DispatchEngine;
-import simulation.SimulationConfig;
-import util.TrainFileReader;
 
 /** Connects the Swing panels, dispatch engine, timer, and save operation. */
 public final class MainFrame extends JFrame {

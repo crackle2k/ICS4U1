@@ -4,8 +4,6 @@ Date: December 11th, 2026
 Description: Provides controls to register trains, start, and exit.
 */
 
-package gui;
-
 import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.event.ActionEvent;
@@ -19,9 +17,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JRadioButton;
 import javax.swing.JTextField;
-import model.Train;
-import simulation.DispatchEngine;
-import simulation.SimulationConfig;
 
 /** Provides train registration and simulation controls. */
 public final class ControlPanel extends JPanel implements ActionListener {
@@ -188,7 +183,7 @@ public final class ControlPanel extends JPanel implements ActionListener {
             if (randomTrain) {
                 registerRandomTrain();
             } else {
-                // Register the dispatcher’s own values.
+                // Register the dispatcher's own values.
                 registerManualTrain();
             }
         } catch (IllegalArgumentException exception) {

@@ -4,8 +4,6 @@ Date: December 11th, 2026
 Description: Shows train queues, siding capacity, and dispatch status.
 */
 
-package gui;
-
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Font;
@@ -17,9 +15,6 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
-import model.Train;
-import simulation.DispatchEngine;
-import simulation.SimulationConfig;
 
 /** Displays the incoming queues, siding, active movement, and warnings. */
 public final class StatusPanel extends JPanel {
@@ -37,9 +32,9 @@ public final class StatusPanel extends JPanel {
     public StatusPanel() {
         super(new BorderLayout(0, 10));
         JPanel lists = new JPanel(new GridLayout(1, 3, 10, 0));
-        lists.add(createTrainList("Express queue · front first", express));
-        lists.add(createTrainList("Freight queue · front first", freight));
-        lists.add(createTrainList("Holding siding · top first", siding));
+        lists.add(createTrainList("Express queue \u00b7 front first", express));
+        lists.add(createTrainList("Freight queue \u00b7 front first", freight));
+        lists.add(createTrainList("Holding siding \u00b7 top first", siding));
         add(lists, BorderLayout.CENTER);
 
         JPanel details = new JPanel(new GridLayout(3, 1, 0, 3));
@@ -59,8 +54,8 @@ public final class StatusPanel extends JPanel {
      */
     public void setFileWarning(String message) {
         // Clear the label and tooltip when there is no file warning.
-        fileWarning.setText(message.isBlank() ? " " : message);
-        fileWarning.setToolTipText(message.isBlank() ? null : message);
+        fileWarning.setText(message.trim().isEmpty() ? " " : message);
+        fileWarning.setToolTipText(message.trim().isEmpty() ? null : message);
     }
 
     /**
@@ -133,7 +128,7 @@ public final class StatusPanel extends JPanel {
                 destination = "waiting";
                 break;
         }
-        return String.format(Locale.ROOT, "%s %s    ·    ETA %.1f s", train.getId(), destination, engine.getEtaSeconds());
+        return String.format(Locale.ROOT, "%s %s    \u00b7    ETA %.1f s", train.getId(), destination, engine.getEtaSeconds());
     }
 
     /**

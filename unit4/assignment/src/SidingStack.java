@@ -4,12 +4,8 @@ Date: December 11th, 2026
 Description: Stores held trains in last-in, first-out order.
 */
 
-package structures;
-
 import java.util.Iterator;
 import java.util.Stack;
-import model.Train;
-import simulation.SimulationConfig;
 
 /** Stores held trains in last-in, first-out order and tracks their total length. */
 public final class SidingStack implements Iterable<Train> {
