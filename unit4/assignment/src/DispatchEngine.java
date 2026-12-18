@@ -4,9 +4,6 @@ Date: December 11th, 2026
 Description: Schedules trains and moves them through the junction.
 */
 
-import java.util.HashSet;
-import java.util.Set;
-
 /** Schedules trains and advances one movement through the junction at a time. */
 public final class DispatchEngine {
     public static final int IDLE = 0;
@@ -20,7 +17,6 @@ public final class DispatchEngine {
     private final TrainQueue freight = new TrainQueue();
     private final TrainQueue outbound = new TrainQueue();
     private final SidingStack siding = new SidingStack();
-    private final Set<String> activeIds = new HashSet<>();
 
     private int state = IDLE;
     private Train movingTrain;
@@ -45,7 +41,6 @@ public final class DispatchEngine {
             throw new IllegalArgumentException("Arrival is earlier than the last train in this queue.");
         }
         getIncomingQueue(train.getType()).add(train);
-        activeIds.add(train.getId());
     }
 
     /**
@@ -57,7 +52,6 @@ public final class DispatchEngine {
         checkUniqueId(train);
         // Park the train if it fits in the siding.
         if (siding.push(train)) {
-            activeIds.add(train.getId());
             return true;
         }
         double arrival = Math.max(train.getRemainingArrivalTime(), getLastArrivalTime(train.getType()));
@@ -83,7 +77,23 @@ public final class DispatchEngine {
      * @return True if that ID is active.
      */
     public boolean hasActiveId(String id) {
-        return activeIds.contains(id);
+        return (movingTrain != null && movingTrain.getId().equals(id))
+                || containsId(express, id) || containsId(freight, id) || containsId(siding, id);
+    }
+
+    /**
+     * Searches a queue or stack for a train ID.
+     * @param trains Trains to check.
+     * @param id Train ID to look up.
+     * @return True if a matching train is found.
+     */
+    private boolean containsId(Iterable<Train> trains, String id) {
+        for (Train train : trains) {
+            if (train.getId().equals(id)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
@@ -302,8 +312,8 @@ public final class DispatchEngine {
                 dispatch();
                 break;
             case OUTBOUND:
-                // Release the train ID after it clears the mainline.
-                activeIds.remove(outbound.poll().getId());
+                // Remove the train after it clears the mainline.
+                outbound.poll();
                 clearMovement();
                 break;
             default:
